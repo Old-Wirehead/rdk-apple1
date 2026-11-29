@@ -2617,3 +2617,109 @@ ru ASCII-арт · строк: {0} · ▶ показывает его (300R) · 
 es Arte ASCII · {0} líneas · ▶ lo muestra (300R) · 🎨 ASCII para modificarlo
 it Arte ASCII · {0} righe · ▶ lo mostra (300R) · 🎨 ASCII per modificarlo
 pt Arte ASCII · {0} linhas · ▶ exibe (300R) · 🎨 ASCII para modificar
+
+# ----- Groupe Cassette et Bibliothèque (contrats 1.3.0 et 1.4.0 de l'interface commune)
+
+@ Insérer : choisissez d'abord une cassette dans la Bibliothèque
+en Insert: first choose a tape in the Library
+de Einlegen: wählen Sie zuerst eine Kassette in der Bibliothek
+ru Вставить: сначала выберите кассету в Библиотеке
+es Insertar: elija primero una cinta en la Biblioteca
+it Inserisci: scegli prima una cassetta nella Libreria
+pt Inserir: escolha primeiro uma fita na Biblioteca
+
+@ {0} : ni une cassette ni un programme à mettre sur la bande
+en {0}: neither a tape nor a program to put on tape
+de {0}: weder eine Kassette noch ein Programm für das Band
+ru {0}: это не кассета и не программа для записи на ленту
+es {0}: ni una cinta ni un programa para poner en la cinta
+it {0}: né una cassetta né un programma da mettere sul nastro
+pt {0}: nem uma fita nem um programa para pôr na fita
+
+@ {0} insérée ({1} s) : tapez C100R puis {2}, puis ▶ Lecture
+en {0} inserted ({1} s): type C100R then {2}, then ▶ Play
+de {0} eingelegt ({1} s): tippen Sie C100R, dann {2}, dann ▶ Wiedergabe
+ru {0} вставлена ({1} с): наберите C100R, затем {2}, затем ▶ Воспроизведение
+es {0} insertada ({1} s): escriba C100R, luego {2}, luego ▶ Reproducir
+it {0} inserita ({1} s): digita C100R, poi {2}, poi ▶ Riproduci
+pt {0} inserida ({1} s): digite C100R, depois {2}, depois ▶ Reproduzir
+
+@ aucune cassette : 📼 Insérer d'abord (fichier choisi dans la Bibliothèque)
+en no tape: 📼 Insert first (file chosen in the Library)
+de keine Kassette: zuerst 📼 Einlegen (in der Bibliothek gewählte Datei)
+ru нет кассеты: сначала 📼 Вставить (файл, выбранный в Библиотеке)
+es ninguna cinta: primero 📼 Insertar (archivo elegido en la Biblioteca)
+it nessuna cassetta: prima 📼 Inserisci (file scelto nella Libreria)
+pt nenhuma fita: primeiro 📼 Inserir (arquivo escolhido na Biblioteca)
+
+@ la cassette est déjà en lecture
+en the tape is already playing
+de die Kassette läuft bereits
+ru кассета уже воспроизводится
+es la cinta ya se está reproduciendo
+it la cassetta è già in riproduzione
+pt a fita já está tocando
+
+@ lecture de la cassette « {0} »
+en playing tape “{0}”
+de Wiedergabe der Kassette „{0}“
+ru воспроизведение кассеты «{0}»
+es reproduciendo la cinta «{0}»
+it riproduzione della cassetta «{0}»
+pt reproduzindo a fita «{0}»
+
+@ aucune cassette dans le lecteur
+en no tape in the deck
+de keine Kassette im Rekorder
+ru в магнитофоне нет кассеты
+es ninguna cinta en el lector
+it nessuna cassetta nel registratore
+pt nenhuma fita no gravador
+
+@ cassette arrêtée à {0} s
+en tape stopped at {0} s
+de Kassette bei {0} s angehalten
+ru кассета остановлена на {0} с
+es cinta detenida en {0} s
+it cassetta fermata a {0} s
+pt fita parada em {0} s
+
+@ la cassette est déjà arrêtée
+en the tape is already stopped
+de die Kassette ist bereits angehalten
+ru кассета уже остановлена
+es la cinta ya está detenida
+it la cassetta è già ferma
+pt a fita já está parada
+
+@ cassette rembobinée : ▶ Lecture pour la relire
+en tape rewound: ▶ Play to read it again
+de Kassette zurückgespult: ▶ Wiedergabe, um sie erneut zu lesen
+ru кассета перемотана: ▶ Воспроизведение, чтобы прочитать снова
+es cinta rebobinada: ▶ Reproducir para leerla de nuevo
+it cassetta riavvolta: ▶ Riproduci per rileggerla
+pt fita rebobinada: ▶ Reproduzir para lê-la de novo
+
+@ enregistrement déjà en cours : ⏹ Stop écrit la cassette dans la bibliothèque
+en recording already in progress: ⏹ Stop writes the tape to the library
+de Aufnahme läuft bereits: ⏹ Stopp schreibt die Kassette in die Bibliothek
+ru запись уже идёт: ⏹ Стоп записывает кассету в библиотеку
+es grabación ya en curso: ⏹ Detener escribe la cinta en la biblioteca
+it registrazione già in corso: ⏹ Stop scrive la cassetta nella libreria
+pt gravação já em andamento: ⏹ Parar grava a fita na biblioteca
+
+@ cassette éjectée
+en tape ejected
+de Kassette ausgeworfen
+ru кассета извлечена
+es cinta expulsada
+it cassetta espulsa
+pt fita ejetada
+
+@ {0} : adresse ${1} hors de la mémoire de l'Apple 1 ($0000-$FFFF)
+en {0}: address ${1} outside the Apple 1 memory ($0000-$FFFF)
+de {0}: Adresse ${1} außerhalb des Speichers des Apple 1 ($0000-$FFFF)
+ru {0}: адрес ${1} вне памяти Apple 1 ($0000-$FFFF)
+es {0}: dirección ${1} fuera de la memoria del Apple 1 ($0000-$FFFF)
+it {0}: indirizzo ${1} fuori dalla memoria dell'Apple 1 ($0000-$FFFF)
+pt {0}: endereço ${1} fora da memória do Apple 1 ($0000-$FFFF)
