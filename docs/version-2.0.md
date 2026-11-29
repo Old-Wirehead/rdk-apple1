@@ -27,7 +27,7 @@ La 2.0 reconstruit le kit Apple 1 sur **RDK-Interface-Commune 0.1.9**, comme le 
 - **Programmateur d'EPROM** (bouton PROM) : minipro (XGecu TL866II+, T48, T56), lire, écrire, vérifier, puce, plage de mémoire ou fichier ; fichiers en **Intel HEX** dans `PROM/`.
 - **🎨 Photo → ASCII** : photo ou dessin `.txt` → art de 40 × 24 caractères → programme BASIC ou 6502 lancé, enregistré, mis en cassette ou copié ; dossier `Art ASCII` et ses exemples.
 - **Programmes reconnus** (empreinte SHA-256 des cassettes de la v1.0) : adresse de lancement et notes.
-- **💾 Sauver** des plages de la mémoire (`.woz`, `.wav`, `.aiff`, Intel `.hex`, `.dump`, `.bin`, `.prg`), **📼 chargement par la cassette en temps réel** (bouton Temps réel), **⏺ Sortie ACI**, coller (Ctrl+V) dans l'Apple 1, RAM étendue automatiquement pour un programme haut.
+- **💾 Sauver** des plages de la mémoire (`.woz`, `.wav`, `.aiff`, Intel `.hex`, `.dump`, `.bin`, `.prg`), **📼 chargement par la cassette en temps réel** (bouton Temps réel), coller (Ctrl+V) dans l'Apple 1, RAM étendue automatiquement pour un programme haut.
 - Clavier dessiné **QWERTY générique sans pavé numérique**, ouvert au démarrage ; moniteur monochrome (vert) par défaut.
 
 ![Carte GEN2 : barres LORES sur le moniteur couleur](captures/rdk-apple1-2.0-gen2-couleur.png)
@@ -62,15 +62,20 @@ cd dist/retro-dev-kit-apple1-2.0-linux && ./run.sh
 
 Le code de la v1.0 est lu dans ses sources (`crates/apple1-gui`, intouché) par `build.rs`, comme l'écran GEN2 et la table des cassettes :
 
-- **🔊 Son** de la cassette (ALSA, ouvert au lancement, sans lien de compilation ; coupé en vitesse accélérée) et **📈 oscilloscope** (signal sous la tête, réglage du volume).
+- **Son** de la cassette (ALSA, ouvert au lancement, sans lien de compilation ; coupé en vitesse accélérée), réglé par `🔊` / `🔇` et le volume du groupe Cassette de l'interface commune, et **📈 oscilloscope** (signal sous la tête, réglage du volume de l'oscilloscope).
 - **⚙ Réglages du programme** : plages, adresse de chargement d'un `.bin`, adresse et commande de lancement, BASIC nécessaire, notes ; `programs.json` dans le dossier du programme (même fichier que la v1.0). Appliqués par Charger, ▶ Play et le double-clic. Un `.bin` sans réglages se charge en `$0300`, comme en v1.0.
 - **🐙 Projets GitHub** : ajouter un dépôt (`propriétaire/dépôt` ou adresse, sous-dossier possible), ⟳ Mettre à jour, ▶ Tester le dernier build (Release, sinon artefact Actions avec jeton, sinon source construit : ca65 / ld65 ou assembleur intégré, `apple1.toml`). Les fichiers vont dans `GitHub/` de la bibliothèque.
 
 ![Retro Dev Kit Apple 1 2.0 en anglais](captures/rdk-apple1-2.0-anglais.png)
 
+## Groupe Cassette de l'interface commune (contrat 1.3.0)
+
+- `📼 Insérer` met sur la bande le fichier choisi dans la Bibliothèque (une cassette WAV, ou un programme converti) ; `▶` Lecture, `⏹` Stop (la bande garde sa place ; pendant un enregistrement, la cassette est écrite dans `Cassettes/`), `⏪` Rembobiner, `⏺` Enregistrer la sortie de l'ACI, `⏏` Éjecter.
+- Dans la Bibliothèque, `📼` charge un programme par la cassette puis le lance ; `▶` lance à l'adresse réglée dans le `⚙` commun quand il y en a une.
+- Les anciens boutons de la machine « ⏺ Sortie ACI » et « 🔊 Son » sont retirés (choix de Wirehead du 29/11/2026).
+
 ## Pas encore repris de la v1.0
 
-- Les boutons cassette de l'interface commune (Insérer, Lecture…) : la bibliothèque, ⏺ Sortie ACI et 📼 Temps réel les remplacent.
 - Pages d'aide et manuels traduits : la 2.0 n'a encore que les pages d'aide communes, en français.
 - Version Windows de la 2.0.
 

@@ -92,8 +92,11 @@ fn identite_et_manifeste() {
         .into_iter()
         .map(|b| b.id)
         .collect();
+    // contrat 1.3.0 : ⏺ et 🔊 passent au groupe Cassette commun
+    for id in ["aci-enregistrer", "son-cassette"] {
+        assert!(!ids.iter().any(|i| i == id), "{id} : {ids:?}");
+    }
     for id in [
-        apple1_rdk::BOUTON_ENREGISTRER,
         apple1_rdk::BOUTON_GEN2,
         apple1_rdk::BOUTON_PLAB,
         apple1_rdk::BOUTON_ASCII,
@@ -481,7 +484,7 @@ fn cassette_aci_aller_retour() {
         "  .org $0300\n  .byte 1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16\n",
     ))
     .unwrap();
-    m.manifeste_basculer_peripherique(apple1_rdk::BOUTON_ENREGISTRER);
+    m.cassette_commande(CommandeCassette::Enregistrer, None).unwrap();
     m.taper("C100R\n0300.030FW\n");
     assert!(m.jusqua_attente(200_000_000));
     let ech = m.cassette_sortie();

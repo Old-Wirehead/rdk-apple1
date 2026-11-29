@@ -109,7 +109,7 @@ use rdk_pilotes::pilotes::{
     video_numerique::VideoNumerique,
 };
 use rdk_pilotes::{
-    Adresse, BoutonPeripherique, CommandeExecution, ConfigurationMachine, CouleurPalette,
+    Adresse, BoutonPeripherique, CommandeCassette, CommandeExecution, ConfigurationMachine, CouleurPalette,
     DessinClavier, DocumentEditeur, EcranAssistant, ErreurPilote, EtatMachine, FormatFichier,
     GenreFormat, GenrePeripherique, ImageVideo, JeuRom, Langage, LigneDesassemblee, Machine,
     Marche, ModeRom, Moniteur, PeripheriqueOffert, Processeur, Programme, Registre, Resultat,
@@ -140,8 +140,6 @@ pub const JEU_ROM: &str = "origine";
 /// Démarrage à chaud du BASIC (le programme en mémoire est gardé).
 pub const BASIC_CHAUD: &str = "E2B3R";
 
-/// Identifiant du bouton « Enregistrer la sortie ACI ».
-pub const BOUTON_ENREGISTRER: &str = "aci-enregistrer";
 /// Boutons des cartes et réglages de la v1.0 (Préférences et barre « Cartes »).
 pub const BOUTON_GEN2: &str = "gen2";
 pub const BOUTON_GEN2_50HZ: &str = "gen2-50hz";
@@ -157,8 +155,10 @@ pub const BOUTON_ASCII: &str = "photo-ascii";
 pub const BOUTON_SAUVER: &str = "sauver";
 pub const BOUTON_CHARGEMENT_CASSETTE: &str = "chargement-cassette";
 pub const BOUTON_EXEMPLES: &str = "exemples";
-/// v1.0 : son et oscilloscope de la cassette.
-pub const BOUTON_SON: &str = "son-cassette";
+/// v1.0 : oscilloscope de la cassette (le son et ⏺ sont dans le groupe
+/// Cassette de l'interface commune depuis le contrat 1.3.0 : les boutons
+/// « 🔊 Son » et « ⏺ Sortie ACI » de la machine sont retirés, choix de
+/// Wirehead du 29/11/2026).
 pub const BOUTON_OSCILLOSCOPE: &str = "oscilloscope";
 /// v1.0 : ⚙ réglages par programme (`programs.json`).
 pub const BOUTON_REGLAGES_PROGRAMME: &str = "reglages-programme";
@@ -285,6 +285,16 @@ pub struct MachineApple1 {
     plan: Option<v1::params::Plan>,
     /// Dernier fichier chargé ou lancé depuis la bibliothèque (fenêtre ⚙).
     dernier_chemin: Option<PathBuf>,
+    /// Contrat 1.3.0 : volume de l'interface commune (`🔊` / `🔇` et
+    /// réglage du groupe Cassette), de 0 à 1, appliqué en plus du volume de
+    /// l'oscilloscope.
+    volume_commun: f32,
+    /// Contrat 1.4.0 : dossier de la bibliothèque donné par l'interface
+    /// (remplace celui calculé par [`MachineApple1::avec_bibliotheque`]).
+    dossier_biblio: Option<PathBuf>,
+    /// Groupe Cassette : position de la bande arrêtée par `⏹` (secondes),
+    /// pour que `▶` Lecture reprenne au même endroit.
+    pause_bande: Option<f64>,
 }
 
 /// Programme en cours de lecture par l'ACI (v1.0 : `cassette_load`).
@@ -332,6 +342,9 @@ impl MachineApple1 {
             son: cassette::Son::default(),
             plan: None,
             dernier_chemin: None,
+            volume_commun: 1.0,
+            dossier_biblio: None,
+            pause_bande: None,
         };
         let biblio = a.dossier.join("Biblio");
         a.bibliotheque = Box::new(move || biblio.clone());
@@ -350,7 +363,10 @@ impl MachineApple1 {
 
     /// Dossier de la bibliothèque de la machine.
     pub fn bibliotheque(&self) -> PathBuf {
-        (self.bibliotheque)()
+        match &self.dossier_biblio {
+            Some(d) => d.clone(),
+            None => (self.bibliotheque)(),
+        }
     }
 
     /// Dossier du kit (réglages `apple1-rdk.cfg`, ancienne bibliothèque `Biblio/`).
@@ -542,15 +558,6 @@ impl MachineApple1 {
             BOUTON_SAUVER => {
                 self.fenetres.sauver.ouvert = !self.fenetres.sauver.ouvert;
                 return;
-            }
-            BOUTON_SON => {
-                o.son_cassette = !o.son_cassette;
-                if o.son_cassette {
-                    tr("son de la cassette allumé (lecture 📼 et écriture ⏺, vitesse réelle)")
-                        .to_string()
-                } else {
-                    tr("son de la cassette coupé").to_string()
-                }
             }
             BOUTON_OSCILLOSCOPE => {
                 o.oscilloscope = !o.oscilloscope;
@@ -906,32 +913,10 @@ impl MachineApple1 {
         p: Program,
         lancer: Option<String>,
     ) -> Resultat<()> {
-        if p.blocks.is_empty() {
-            return Err(self.erreur(trf!("{0} : rien à charger", programme.nom)));
-        }
-        let wav = if program::kind_of(Path::new(&programme.nom), None) == program::Kind::Wav
-            && !programme.octets.is_empty()
-            && apple1_core::aciwav::import_wav_bytes(&programme.octets).is_ok()
-        {
-            programme.octets.clone()
-        } else {
-            let segs: Vec<(u16, &[u8])> =
-                p.blocks.iter().map(|(a, d)| (*a, d.as_slice())).collect();
-            let o = apple1_core::aciwav::ExportOptions {
-                timing: self.m.board.config.timing,
-                ..Default::default()
-            };
-            apple1_core::aciwav::export_wav_bytes(&segs, &o)
-                .map_err(|e| self.erreur(trf!("{0} : {1}", programme.nom, e)))?
-        };
-        let audio = apple1_core::wav::parse_audio(&wav)
-            .map_err(|e| self.erreur(trf!("{0} : {1}", programme.nom, e)))?;
+        let bande = self.bande_de(programme, &p)?;
         self.assurer_ram(&p.blocks);
-        self.m.board.player = Some(TapePlayer::from_samples(
-            audio.best_channel(),
-            audio.sample_rate,
-            programme.nom.clone(),
-        ));
+        self.m.board.player = Some(bande);
+        self.pause_bande = None;
         let cmd = p.aci_read_command();
         self.machine_reset();
         self.m.run_cycles(20_000);
@@ -955,6 +940,36 @@ impl MachineApple1 {
             cmd
         ));
         Ok(())
+    }
+
+    /// Bande de la cassette virtuelle pour un programme : le fichier WAV
+    /// lui-même s'il est un signal ACI, sinon le programme converti.
+    fn bande_de(&mut self, programme: &Programme, p: &Program) -> Resultat<TapePlayer> {
+        if p.blocks.is_empty() {
+            return Err(self.erreur(trf!("{0} : rien à charger", programme.nom)));
+        }
+        let wav = if program::kind_of(Path::new(&programme.nom), None) == program::Kind::Wav
+            && !programme.octets.is_empty()
+            && apple1_core::aciwav::import_wav_bytes(&programme.octets).is_ok()
+        {
+            programme.octets.clone()
+        } else {
+            let segs: Vec<(u16, &[u8])> =
+                p.blocks.iter().map(|(a, d)| (*a, d.as_slice())).collect();
+            let o = apple1_core::aciwav::ExportOptions {
+                timing: self.m.board.config.timing,
+                ..Default::default()
+            };
+            apple1_core::aciwav::export_wav_bytes(&segs, &o)
+                .map_err(|e| self.erreur(trf!("{0} : {1}", programme.nom, e)))?
+        };
+        let audio = apple1_core::wav::parse_audio(&wav)
+            .map_err(|e| self.erreur(trf!("{0} : {1}", programme.nom, e)))?;
+        Ok(TapePlayer::from_samples(
+            audio.best_channel(),
+            audio.sample_rate,
+            programme.nom.clone(),
+        ))
     }
 
     /// Suit la lecture 📼 : quand la cassette est finie, le programme est en
@@ -1275,7 +1290,7 @@ impl MachineApple1 {
             &self.m.board,
             self.opts.son_cassette,
             rapide,
-            self.opts.volume_cassette,
+            self.opts.volume_cassette * self.volume_commun,
         );
     }
 
@@ -1378,13 +1393,12 @@ impl MachineApple1 {
 
     /// Démarre ou arrête l'enregistrement de la sortie ACI ; à l'arrêt, le
     /// signal est écrit dans `Cassettes/` de la bibliothèque (fichier WAV).
-    fn basculer_enregistrement(&mut self) {
+    fn basculer_enregistrement(&mut self) -> Resultat<String> {
         if self.m.board.recording.is_none() {
             self.m.board.recording = Some(Vec::new());
-            self.noter(tr(
-                "enregistrement de la sortie ACI : tapez C100R puis début.finW",
-            ));
-            return;
+            let m = tr("enregistrement de la sortie ACI : tapez C100R puis début.finW").to_string();
+            self.noter(m.clone());
+            return Ok(m);
         }
         let ech = self.cassette_sortie();
         self.m.board.recording = None;
@@ -1401,11 +1415,150 @@ impl MachineApple1 {
             Some(tr("Retro Dev Kit Apple 1 2.0")),
         );
         match std::fs::create_dir_all(&dossier).and_then(|_| std::fs::write(&fichier, octets)) {
-            Ok(()) => self.noter(trf!("cassette écrite : {0}", fichier.display())),
-            Err(e) => {
-                let _ = self.erreur(trf!("{0} : {1}", fichier.display(), e));
+            Ok(()) => {
+                let m = trf!("cassette écrite : {0}", fichier.display());
+                self.noter(m.clone());
+                Ok(m)
             }
+            Err(e) => Err(self.erreur(trf!("{0} : {1}", fichier.display(), e))),
         }
+    }
+
+    /// `▶` de la Bibliothèque : par la cassette (`cassette` : réglage
+    /// « chargement par la cassette », ou `📼`) ou directement en mémoire.
+    fn jouer_mode(&mut self, programme: &Programme, cassette: bool) -> Resultat<()> {
+        self.dernier_chemin = programme.chemin.clone().or(self.dernier_chemin.take());
+        if let Some(l) = Self::source(programme) {
+            return self
+                .editeur_lancer(&Self::document(programme, l))
+                .map(|m| self.noter(m));
+        }
+        let p = self.programme_de(programme)?;
+        // BASIC d'abord (avant le RESET), puis les touches de lancement
+        let lancer = self.touches_lancement(&p)?;
+        if cassette {
+            return self.charger_par_cassette(programme, p, Some(lancer));
+        }
+        self.reset_et_taper("");
+        self.ranger(&p.blocks)?;
+        self.dernier = Some(p);
+        self.executer(programme)
+    }
+
+    /// Contrat 1.3.0 : `▶` et `📼` de la Bibliothèque ont du sens pour ce
+    /// fichier (un programme, un vidage ou une cassette ; pas un source, un
+    /// dessin ni une image).
+    fn chargeable(programme: &Programme) -> bool {
+        let ext = Path::new(&programme.nom)
+            .extension()
+            .and_then(|e| e.to_str())
+            .unwrap_or("")
+            .to_ascii_lowercase();
+        if ext == "txt" {
+            return Self::est_vidage_woz(programme);
+        }
+        matches!(
+            ext.as_str(),
+            "wav" | "wave" | "aif" | "aiff" | "bin" | "prg" | "mon" | "woz" | "hex" | "dump" | "apl"
+        )
+    }
+
+    /// Groupe Cassette (contrat 1.3.0) : un bouton de la barre d'icônes.
+    fn commande_cassette(
+        &mut self,
+        commande: CommandeCassette,
+        programme: Option<&Programme>,
+    ) -> Resultat<String> {
+        let maintenant = self.m.board.now_secs();
+        let m = match commande {
+            CommandeCassette::Inserer => {
+                let Some(programme) = programme else {
+                    return Err(self.erreur(tr("Insérer : choisissez d'abord une cassette dans la Bibliothèque")));
+                };
+                if !Self::chargeable(programme) {
+                    return Err(self.erreur(trf!("{0} : ni une cassette ni un programme à mettre sur la bande", programme.nom)));
+                }
+                let p = self.programme_de(programme)?;
+                let mut bande = self.bande_de(programme, &p)?;
+                bande.autostart = false;
+                let duree = bande.duration();
+                self.m.board.player = Some(bande);
+                self.pause_bande = None;
+                self.chargement = None;
+                self.assurer_ram(&p.blocks);
+                trf!(
+                    "{0} insérée ({1} s) : tapez C100R puis {2}, puis ▶ Lecture",
+                    programme.nom,
+                    format!("{duree:.1}"),
+                    p.aci_read_command()
+                )
+            }
+            CommandeCassette::Lecture => {
+                let pause = self.pause_bande.take();
+                let Some(b) = self.m.board.player.as_mut() else {
+                    return Err(self.erreur(tr("aucune cassette : 📼 Insérer d'abord (fichier choisi dans la Bibliothèque)")));
+                };
+                if b.started_at.is_some() {
+                    tr("la cassette est déjà en lecture").to_string()
+                } else {
+                    match pause {
+                        // reprise au même endroit : la tête garde sa place
+                        Some(t) => b.started_at = Some(maintenant - t),
+                        None => b.start(maintenant),
+                    }
+                    trf!("lecture de la cassette « {0} »", b.name.clone())
+                }
+            }
+            CommandeCassette::Stop => {
+                if self.m.board.recording.is_some() {
+                    return self.basculer_enregistrement();
+                }
+                let Some(b) = self.m.board.player.as_mut() else {
+                    return Ok(tr("aucune cassette dans le lecteur").to_string());
+                };
+                b.autostart = false;
+                if b.started_at.is_some() {
+                    let t = b.position(maintenant);
+                    b.started_at = None;
+                    self.pause_bande = Some(t);
+                    self.chargement = None;
+                    trf!("cassette arrêtée à {0} s", format!("{t:.1}"))
+                } else {
+                    tr("la cassette est déjà arrêtée").to_string()
+                }
+            }
+            CommandeCassette::Rembobiner => {
+                let Some(b) = self.m.board.player.as_mut() else {
+                    return Ok(tr("aucune cassette dans le lecteur").to_string());
+                };
+                b.rewind();
+                b.autostart = false;
+                self.pause_bande = None;
+                self.chargement = None;
+                tr("cassette rembobinée : ▶ Lecture pour la relire").to_string()
+            }
+            CommandeCassette::Enregistrer => {
+                if self.m.board.recording.is_some() {
+                    tr("enregistrement déjà en cours : ⏹ Stop écrit la cassette dans la bibliothèque").to_string()
+                } else {
+                    self.basculer_enregistrement()?
+                }
+            }
+            CommandeCassette::Ejecter => {
+                let mut m = String::new();
+                if self.m.board.recording.is_some() {
+                    m = self.basculer_enregistrement()?;
+                    m.push_str(" ; ");
+                }
+                self.m.board.player = None;
+                self.pause_bande = None;
+                self.chargement = None;
+                m.push_str(tr("cassette éjectée"));
+                m
+            }
+        };
+        self.noter(m.clone());
+        Ok(m)
     }
 }
 
@@ -2112,22 +2265,28 @@ impl BiblioMemoire for MachineApple1 {
         Ok(())
     }
     fn jouer(&mut self, programme: &Programme) -> Resultat<()> {
-        self.dernier_chemin = programme.chemin.clone().or(self.dernier_chemin.take());
-        if let Some(l) = Self::source(programme) {
-            return self
-                .editeur_lancer(&Self::document(programme, l))
-                .map(|m| self.noter(m));
-        }
-        let p = self.programme_de(programme)?;
-        // BASIC d'abord (avant le RESET), puis les touches de lancement
-        let lancer = self.touches_lancement(&p)?;
-        if self.opts.cassette {
-            return self.charger_par_cassette(programme, p, Some(lancer));
-        }
-        self.reset_et_taper("");
-        self.ranger(&p.blocks)?;
-        self.dernier = Some(p);
-        self.executer(programme)
+        let cassette = self.opts.cassette;
+        self.jouer_mode(programme, cassette)
+    }
+    /// Contrat 1.3.0 : `📼` (charger par la cassette, puis lancer).
+    fn par_cassette_possible(&self, programme: &Programme) -> bool {
+        Self::chargeable(programme)
+    }
+    fn jouer_par_cassette(&mut self, programme: &Programme) -> Resultat<String> {
+        self.jouer_mode(programme, true)?;
+        Ok(self.message.clone().unwrap_or_default())
+    }
+    /// Contrat 1.3.0 : `▶` avec l'adresse de lancement réglée dans le `⚙`
+    /// de la Bibliothèque : `adresseR` au Woz Monitor.
+    fn executer_a(&mut self, programme: &Programme, adresse: Adresse) -> Resultat<()> {
+        let Ok(a) = u16::try_from(adresse) else {
+            return Err(self.erreur(trf!("{0} : adresse ${1} hors de la mémoire de l'Apple 1 ($0000-$FFFF)", programme.nom, format!("{adresse:X}"))));
+        };
+        let touches = format!("{a:X}R\r");
+        self.depart = a;
+        self.m.type_text(&touches);
+        self.noter(format!("{} : {}", programme.nom, touches.trim()));
+        Ok(())
     }
     fn executer(&mut self, programme: &Programme) -> Resultat<()> {
         let Some(p) = self.dernier.clone() else {
@@ -2176,6 +2335,24 @@ impl BiblioMemoire for MachineApple1 {
 }
 
 impl CassetteMachine for MachineApple1 {
+    /// Contrat 1.3.0 : les six boutons du groupe Cassette (lecteur de l'ACI).
+    fn cassette_commandes(&self) -> Vec<CommandeCassette> {
+        vec![
+            CommandeCassette::Inserer,
+            CommandeCassette::Lecture,
+            CommandeCassette::Stop,
+            CommandeCassette::Rembobiner,
+            CommandeCassette::Enregistrer,
+            CommandeCassette::Ejecter,
+        ]
+    }
+    fn cassette_commande(
+        &mut self,
+        commande: CommandeCassette,
+        programme: Option<&Programme>,
+    ) -> Resultat<String> {
+        self.commande_cassette(commande, programme)
+    }
     fn cassette_entree(&mut self, echantillons: &[f32]) {
         self.m.board.player = Some(TapePlayer::from_samples(
             echantillons,
@@ -2388,8 +2565,7 @@ impl Machine for MachineApple1 {
             }
         };
         let o = &self.opts;
-        let mut v = vec![bouton(BOUTON_ENREGISTRER, "⏺", tr("Sortie ACI"), tr("Enregistre la sortie cassette de l'ACI (C100R puis début.finW) ; au second clic, le fichier WAV est écrit dans le dossier Cassettes de la bibliothèque."), self.m.board.recording.is_some())];
-        v.push(bouton(BOUTON_CHARGEMENT_CASSETTE, "📼", tr("Temps réel"), tr("Allumé : Charger et ▶ de la bibliothèque passent par la cassette, comme sur la vraie machine (RESET, C100R, lecture de l'ACI en temps réel). Éteint : chargement ⚡ rapide, directement en mémoire."), o.cassette));
+        let mut v = vec![bouton(BOUTON_CHARGEMENT_CASSETTE, "📼", tr("Temps réel"), tr("Allumé : Charger et ▶ de la bibliothèque passent par la cassette, comme sur la vraie machine (RESET, C100R, lecture de l'ACI en temps réel). Éteint : chargement ⚡ rapide, directement en mémoire."), o.cassette)];
         v.push(bouton(BOUTON_SAUVER, "💾", tr("Sauver"), tr("Sauver une ou plusieurs plages de la mémoire : .woz (dump du Woz Monitor), cassette .wav / .aiff, .bin, .prg, Intel .hex ou .dump."), self.fenetres.sauver.ouvert));
         v.push(bouton(BOUTON_GEN2, "🌈", "GEN2", tr("Carte couleur GEN2 d'Uncle Bernie : LORES, HIRES, TEXTE et MIXED (commutateurs $C250-$C257), RAM $0000-$BFFF ; son image va au moniteur couleur."), o.gen2));
         if o.gen2 {
@@ -2425,7 +2601,6 @@ impl Machine for MachineApple1 {
             self.fenetres.ecran,
         ));
         v.push(bouton(BOUTON_ASCII, "🎨", "ASCII", tr("Photo → ASCII : une photo (jpg, png) devient un art ASCII de 40 × 24 caractères, puis un programme BASIC ou 6502, une cassette ou un .txt du dossier Art ASCII."), self.fenetres.ascii.ouvert));
-        v.push(bouton(BOUTON_SON, "🔊", tr("Son"), tr("Son de la cassette pendant la lecture 📼 ou l'écriture ⏺ (vitesse réelle), par la carte son (ALSA), comme en v1.0."), o.son_cassette));
         v.push(bouton(BOUTON_OSCILLOSCOPE, "📈", tr("Oscilloscope"), tr("Oscilloscope de la cassette : le signal sous la tête, pendant la lecture ou l'écriture."), o.oscilloscope));
         v.push(bouton(BOUTON_REGLAGES_PROGRAMME, "⚙", tr("Réglages"), tr("Réglages par programme (v1.0) : plages, adresses, commande de lancement et BASIC du dernier programme de la bibliothèque, ou d'un autre ; rangés dans programs.json."), self.fenetres.reglages.ouvert));
         v.push(bouton(BOUTON_GITHUB, "🐙", "GitHub", tr("Projets GitHub : téléchargés dans le dossier GitHub de la bibliothèque, mis à jour, et « ▶ Tester le dernier build »."), self.fenetres.github.ouvert));
@@ -2433,11 +2608,7 @@ impl Machine for MachineApple1 {
         v
     }
     fn manifeste_basculer_peripherique(&mut self, id: &str) {
-        if id == BOUTON_ENREGISTRER {
-            self.basculer_enregistrement();
-        } else {
-            self.basculer(id);
-        }
+        self.basculer(id);
     }
     fn manifeste_dossiers_bibliotheque(&self) -> Vec<String> {
         vec![
@@ -2691,6 +2862,17 @@ impl Machine for MachineApple1 {
         self.noter(m.clone());
         Ok(m)
     }
+    /// Contrat 1.3.0 : le son de la cassette (lecture et écriture de l'ACI).
+    fn manifeste_son(&self) -> bool {
+        true
+    }
+    fn machine_volume(&mut self, volume: f32) {
+        self.volume_commun = volume.clamp(0.0, 1.0);
+    }
+    /// Contrat 1.4.0 : la sortie ⏺ va dans `Cassettes/` de ce dossier.
+    fn machine_dossier_bibliotheque(&mut self, dossier: &Path) {
+        self.dossier_biblio = Some(dossier.to_path_buf());
+    }
     fn machine_langue(&mut self, _langue: rdk_pilotes::Langue) {
         // les textes de la machine sont traduits à chaque image (crate::i18n)
         if let Some(ctx) = self.contexte.get() {
@@ -2813,5 +2995,116 @@ mod tests_bibliotheque {
     fn vidage_sans_adresse_accentue() {
         let e = program::load_bytes(b"A9 01", program::Kind::Hex, None).unwrap_err();
         assert!(e.contains("données sans adresse"), "{e}");
+    }
+}
+
+/// Contrats 1.3.0 et 1.4.0 de l'interface commune (RDK-Interface-Commune
+/// n° 78 à 84) : groupe Cassette, son, `📼` et adresse de lancement de la
+/// Bibliothèque, dossier de la bibliothèque.
+#[cfg(test)]
+mod tests_contrat_1_4 {
+    use super::*;
+
+    fn dossier(nom: &str) -> PathBuf {
+        let d = std::env::temp_dir().join(format!("apple1-rdk-{nom}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        std::fs::create_dir_all(&d).unwrap();
+        d
+    }
+
+    fn hexa() -> Programme {
+        Programme {
+            nom: "essai.hex".into(),
+            octets: b"0300: A9 C1 20 EF FF 4C 1F FF\n".to_vec(),
+            chemin: None,
+        }
+    }
+
+    #[test]
+    fn six_boutons_et_son() {
+        let m = MachineApple1::new(std::env::temp_dir());
+        assert_eq!(m.cassette_commandes().len(), 6);
+        assert!(m.manifeste_son());
+    }
+
+    #[test]
+    fn volume_commun_borne() {
+        let mut m = MachineApple1::new(std::env::temp_dir());
+        m.machine_volume(0.4);
+        assert_eq!(m.volume_commun, 0.4);
+        m.machine_volume(3.0);
+        assert_eq!(m.volume_commun, 1.0);
+        m.machine_volume(-1.0);
+        assert_eq!(m.volume_commun, 0.0);
+    }
+
+    #[test]
+    fn inserer_lire_arreter_reprendre_ejecter() {
+        let mut m = MachineApple1::new(std::env::temp_dir());
+        assert!(m.cassette_commande(CommandeCassette::Lecture, None).is_err());
+        assert!(m.cassette_commande(CommandeCassette::Inserer, None).is_err());
+        let msg = m.cassette_commande(CommandeCassette::Inserer, Some(&hexa())).unwrap();
+        assert!(msg.contains("C100R") && msg.contains("0300.0307R"), "{msg}");
+        let b = m.m.board.player.as_ref().unwrap();
+        assert!(!b.autostart && b.started_at.is_none());
+        m.cassette_commande(CommandeCassette::Lecture, None).unwrap();
+        assert!(m.m.board.player.as_ref().unwrap().started_at.is_some());
+        m.m.run_cycles(1_000_000);
+        let avant = m.m.board.player.as_ref().unwrap().position(m.m.board.now_secs());
+        let msg = m.cassette_commande(CommandeCassette::Stop, None).unwrap();
+        assert!(msg.contains("arrêtée"), "{msg}");
+        assert!(m.m.board.player.as_ref().unwrap().started_at.is_none());
+        m.m.run_cycles(1_000_000);
+        m.cassette_commande(CommandeCassette::Lecture, None).unwrap();
+        let apres = m.m.board.player.as_ref().unwrap().position(m.m.board.now_secs());
+        assert!((apres - avant).abs() < 0.01, "reprise à {apres} s au lieu de {avant} s");
+        m.cassette_commande(CommandeCassette::Rembobiner, None).unwrap();
+        assert!(m.m.board.player.as_ref().unwrap().started_at.is_none());
+        m.cassette_commande(CommandeCassette::Ejecter, None).unwrap();
+        assert!(m.m.board.player.is_none());
+    }
+
+    #[test]
+    fn enregistrer_puis_stop_ecrit_dans_la_bibliotheque_donnee() {
+        let d = dossier("enregistrer");
+        let mut m = MachineApple1::new(std::env::temp_dir());
+        m.machine_dossier_bibliotheque(&d);
+        assert_eq!(m.bibliotheque(), d);
+        m.cassette_commande(CommandeCassette::Enregistrer, None).unwrap();
+        assert!(m.m.board.recording.is_some());
+        m.taper("C100R\r300.307W\r");
+        m.m.run_cycles(4_000_000);
+        let msg = m.cassette_commande(CommandeCassette::Stop, None).unwrap();
+        assert!(m.m.board.recording.is_none());
+        let wav: Vec<_> = std::fs::read_dir(d.join("Cassettes")).unwrap().collect();
+        assert_eq!(wav.len(), 1, "{msg}");
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    #[test]
+    fn cassette_possible_selon_le_fichier() {
+        let m = MachineApple1::new(std::env::temp_dir());
+        assert!(m.par_cassette_possible(&hexa()));
+        let bas = Programme { nom: "jeu.bas".into(), octets: b"10 PRINT 1\n".to_vec(), chemin: None };
+        assert!(!m.par_cassette_possible(&bas));
+        let png = Programme { nom: "photo.png".into(), octets: vec![0x89, b'P'], chemin: None };
+        assert!(!m.par_cassette_possible(&png));
+    }
+
+    #[test]
+    fn jouer_par_cassette_tape_la_commande_de_l_aci() {
+        let mut m = MachineApple1::new(std::env::temp_dir());
+        let msg = m.jouer_par_cassette(&hexa()).unwrap();
+        assert!(msg.contains("C100R"), "{msg}");
+        assert!(m.chargement_en_cours());
+    }
+
+    #[test]
+    fn executer_a_l_adresse_reglee() {
+        let mut m = MachineApple1::new(std::env::temp_dir());
+        m.charger(&hexa()).unwrap();
+        m.executer_a(&hexa(), 0x0300).unwrap();
+        assert_eq!(m.depart, 0x0300);
+        assert!(m.executer_a(&hexa(), 0x1_0000).is_err());
     }
 }
