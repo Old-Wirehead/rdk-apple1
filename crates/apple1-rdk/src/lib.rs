@@ -140,8 +140,6 @@ pub const JEU_ROM: &str = "origine";
 /// Démarrage à chaud du BASIC (le programme en mémoire est gardé).
 pub const BASIC_CHAUD: &str = "E2B3R";
 
-/// Identifiant du bouton « Enregistrer la sortie ACI ».
-pub const BOUTON_ENREGISTRER: &str = "aci-enregistrer";
 /// Boutons des cartes et réglages de la v1.0 (Préférences et barre « Cartes »).
 pub const BOUTON_GEN2: &str = "gen2";
 pub const BOUTON_GEN2_50HZ: &str = "gen2-50hz";
@@ -157,8 +155,10 @@ pub const BOUTON_ASCII: &str = "photo-ascii";
 pub const BOUTON_SAUVER: &str = "sauver";
 pub const BOUTON_CHARGEMENT_CASSETTE: &str = "chargement-cassette";
 pub const BOUTON_EXEMPLES: &str = "exemples";
-/// v1.0 : son et oscilloscope de la cassette.
-pub const BOUTON_SON: &str = "son-cassette";
+/// v1.0 : oscilloscope de la cassette (le son et ⏺ sont dans le groupe
+/// Cassette de l'interface commune depuis le contrat 1.3.0 : les boutons
+/// « 🔊 Son » et « ⏺ Sortie ACI » de la machine sont retirés, choix de
+/// Wirehead du 29/11/2026).
 pub const BOUTON_OSCILLOSCOPE: &str = "oscilloscope";
 /// v1.0 : ⚙ réglages par programme (`programs.json`).
 pub const BOUTON_REGLAGES_PROGRAMME: &str = "reglages-programme";
@@ -558,15 +558,6 @@ impl MachineApple1 {
             BOUTON_SAUVER => {
                 self.fenetres.sauver.ouvert = !self.fenetres.sauver.ouvert;
                 return;
-            }
-            BOUTON_SON => {
-                o.son_cassette = !o.son_cassette;
-                if o.son_cassette {
-                    tr("son de la cassette allumé (lecture 📼 et écriture ⏺, vitesse réelle)")
-                        .to_string()
-                } else {
-                    tr("son de la cassette coupé").to_string()
-                }
             }
             BOUTON_OSCILLOSCOPE => {
                 o.oscilloscope = !o.oscilloscope;
@@ -2574,8 +2565,7 @@ impl Machine for MachineApple1 {
             }
         };
         let o = &self.opts;
-        let mut v = vec![bouton(BOUTON_ENREGISTRER, "⏺", tr("Sortie ACI"), tr("Enregistre la sortie cassette de l'ACI (C100R puis début.finW) ; au second clic, le fichier WAV est écrit dans le dossier Cassettes de la bibliothèque."), self.m.board.recording.is_some())];
-        v.push(bouton(BOUTON_CHARGEMENT_CASSETTE, "📼", tr("Temps réel"), tr("Allumé : Charger et ▶ de la bibliothèque passent par la cassette, comme sur la vraie machine (RESET, C100R, lecture de l'ACI en temps réel). Éteint : chargement ⚡ rapide, directement en mémoire."), o.cassette));
+        let mut v = vec![bouton(BOUTON_CHARGEMENT_CASSETTE, "📼", tr("Temps réel"), tr("Allumé : Charger et ▶ de la bibliothèque passent par la cassette, comme sur la vraie machine (RESET, C100R, lecture de l'ACI en temps réel). Éteint : chargement ⚡ rapide, directement en mémoire."), o.cassette)];
         v.push(bouton(BOUTON_SAUVER, "💾", tr("Sauver"), tr("Sauver une ou plusieurs plages de la mémoire : .woz (dump du Woz Monitor), cassette .wav / .aiff, .bin, .prg, Intel .hex ou .dump."), self.fenetres.sauver.ouvert));
         v.push(bouton(BOUTON_GEN2, "🌈", "GEN2", tr("Carte couleur GEN2 d'Uncle Bernie : LORES, HIRES, TEXTE et MIXED (commutateurs $C250-$C257), RAM $0000-$BFFF ; son image va au moniteur couleur."), o.gen2));
         if o.gen2 {
@@ -2611,7 +2601,6 @@ impl Machine for MachineApple1 {
             self.fenetres.ecran,
         ));
         v.push(bouton(BOUTON_ASCII, "🎨", "ASCII", tr("Photo → ASCII : une photo (jpg, png) devient un art ASCII de 40 × 24 caractères, puis un programme BASIC ou 6502, une cassette ou un .txt du dossier Art ASCII."), self.fenetres.ascii.ouvert));
-        v.push(bouton(BOUTON_SON, "🔊", tr("Son"), tr("Son de la cassette pendant la lecture 📼 ou l'écriture ⏺ (vitesse réelle), par la carte son (ALSA), comme en v1.0."), o.son_cassette));
         v.push(bouton(BOUTON_OSCILLOSCOPE, "📈", tr("Oscilloscope"), tr("Oscilloscope de la cassette : le signal sous la tête, pendant la lecture ou l'écriture."), o.oscilloscope));
         v.push(bouton(BOUTON_REGLAGES_PROGRAMME, "⚙", tr("Réglages"), tr("Réglages par programme (v1.0) : plages, adresses, commande de lancement et BASIC du dernier programme de la bibliothèque, ou d'un autre ; rangés dans programs.json."), self.fenetres.reglages.ouvert));
         v.push(bouton(BOUTON_GITHUB, "🐙", "GitHub", tr("Projets GitHub : téléchargés dans le dossier GitHub de la bibliothèque, mis à jour, et « ▶ Tester le dernier build »."), self.fenetres.github.ouvert));
@@ -2619,11 +2608,7 @@ impl Machine for MachineApple1 {
         v
     }
     fn manifeste_basculer_peripherique(&mut self, id: &str) {
-        if id == BOUTON_ENREGISTRER {
-            let _ = self.basculer_enregistrement();
-        } else {
-            self.basculer(id);
-        }
+        self.basculer(id);
     }
     fn manifeste_dossiers_bibliotheque(&self) -> Vec<String> {
         vec![

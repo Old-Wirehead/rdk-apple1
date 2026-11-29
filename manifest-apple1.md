@@ -73,7 +73,6 @@ Désassemblage : départ `$FF00`, puis l'adresse du dernier programme assemblé 
 
 | Identifiant | Icône | Libellé | Effet |
 |---|---|---|---|
-| `aci-enregistrer` | ⏺ | Sortie ACI | 1er clic : enregistre la sortie cassette ; 2e clic : écrit `Cassettes/sortie-aci-<horodatage>.wav` dans la bibliothèque |
 | `chargement-cassette` | 📼 | Chargement cassette | allumé : Charger et ▶ passent par l'ACI en temps réel (RESET, `C100R`, lecture) ; éteint : ⚡ rapide |
 | `sauver` | 💾 | Sauver | fenêtre : plages → `.woz`, `.wav`, `.aiff`, Intel `.hex`, `.dump`, `.bin`, `.prg` |
 | `gen2` (+ `gen2-50hz`, `accolades`) | 🌈 | GEN2 | carte couleur d'Uncle Bernie ; suit la configuration |
@@ -82,7 +81,6 @@ Désassemblage : départ `$FF00`, puis l'adresse du dernier programme assemblé 
 | `reglages-ecran` | 🔆 | Écran | fenêtre : phosphore et réglages CRT |
 | `photo-ascii` | 🎨 | Photo → ASCII | fenêtre de la v1.0 : photo ou `.txt` → art ASCII → BASIC / 6502, cassette, `.txt` |
 | `exemples` | 📥 | Exemples | copie les exemples du paquet et l'art ASCII de la v1.0 dans la bibliothèque (sans rien remplacer) |
-| `son-cassette` | 🔊 | Son | son de la cassette (lecture 📼 et écriture ⏺, vitesse réelle) par ALSA, comme la v1.0 ; volume dans l'oscilloscope |
 | `oscilloscope` | 📈 | Oscilloscope | fenêtre de la v1.0 : le signal sous la tête, ouverte quand la cassette avance |
 | `reglages-programme` | ⚙ | Réglages | réglages par programme de la v1.0 (`programs.json` du dossier du programme : plages, adresses, commande de lancement, BASIC) ; s'ouvre sur le dernier programme chargé, sélecteur pour un autre |
 | `github` | 🐙 | GitHub | projets GitHub de la v1.0 : téléchargés dans `GitHub/` de la bibliothèque, ⟳ Mettre à jour, ▶ Tester le dernier build ; jeton : `GITHUB_TOKEN` ou saisi pour la session (jamais écrit) |
@@ -123,6 +121,8 @@ Programmateur de PROM : **oui**. Fenêtre de la v1.0 (minipro : lire, écrire, v
 ## 10. Cassette
 
 ACI de Wozniak (1 bit, ~1 000/2 000 Hz). `cassette-machine` : entrée = échantillons à 44 100 Hz envoyés au comparateur ; sortie = signal de l'ACI rendu à 44 100 Hz. Lecture : `C100R` puis `début.finR` ; écriture : `C100R` puis `début.finW`.
+
+Contrat 1.3.0 (`cassette_commandes`, `cassette_commande`) : les six boutons du groupe Cassette de la barre d'icônes sont branchés sur le lecteur de l'ACI. `📼 Insérer` met sur la bande le fichier choisi dans la Bibliothèque ; `▶` lit (ou reprend après `⏹`) ; `⏹` arrête en gardant la position, ou écrit l'enregistrement en cours dans `Cassettes/sortie-aci-<horodatage>.wav` ; `⏪` rembobine ; `⏺` enregistre la sortie de l'ACI ; `⏏` éjecte. Son : `manifeste_son` vaut oui ; le volume commun (`🔊` / `🔇`) multiplie celui de l'oscilloscope. Bibliothèque : `📼` (`jouer_par_cassette`) sur les programmes, vidages et cassettes ; `▶` avec une adresse réglée dans le `⚙` commun tape `adresseR` (`executer_a`).
 
 ## 11. Autres périphériques
 
