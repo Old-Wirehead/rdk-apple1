@@ -732,6 +732,24 @@ fn sauver_woz_hex_et_cassette() {
     assert!(m.sauver(&dossier.join("x.woz"), "").is_err());
 }
 
+/// #18 : Sauver lit les plages comme l'ACI. `4A.FF` (que l'ACI lirait
+/// $004A-$4AFF) est refusé sans rien écrire ; `004A.00FF` est accepté.
+#[test]
+fn sauver_refuse_une_plage_ambigue_pour_l_aci() {
+    let dossier = dossier_neuf();
+    let mut m = machine_dans(dossier.clone());
+    let f = dossier.join("invalide.woz");
+    let e = m.sauver(&f, "4A.FF").unwrap_err();
+    assert!(e.contains("004A.00FF"), "{e}");
+    assert!(!f.exists());
+    let e = m.sauver(&f, "0300.03FF 4A.FF").unwrap_err();
+    assert!(e.contains("004A.00FF"), "{e}");
+    assert!(!f.exists());
+    let r = m.sauver(&f, "004A.00FF").unwrap();
+    assert!(r.contains("182"), "{r}");
+    assert!(std::fs::read_to_string(&f).unwrap().starts_with("004A:"));
+}
+
 #[test]
 fn chargement_par_cassette_en_temps_reel() {
     let mut m = machine();

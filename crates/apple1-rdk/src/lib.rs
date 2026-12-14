@@ -1676,8 +1676,11 @@ impl MachineApple1 {
     /// Sauve des plages de la mémoire (v1.0 : bouton 💾 Sauver). Le format
     /// suit l'extension : `.woz` (dump du Woz Monitor), `.wav` / `.aiff`
     /// (cassette ACI), `.bin`, `.prg`, `.hex` (Intel HEX) ou `.dump`.
+    ///
+    /// Les plages se lisent comme pour l'ACI (#18) : `4A.FF` est refusé,
+    /// car la ROM de l'ACI le lirait `$004A-$4AFF` ; il faut `004A.00FF`.
     pub fn sauver(&mut self, chemin: &Path, plages: &str) -> Result<String, String> {
-        let liste = program::parse_ranges(plages)?;
+        let liste = v1::params::parse_aci_ranges(plages)?;
         if liste.is_empty() {
             return Err(tr("indiquez au moins une plage (ex. 0300.03FF)").into());
         }
