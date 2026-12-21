@@ -321,13 +321,13 @@ fn carte_gen2_sur_le_moniteur_couleur() {
     m.machine_avancer(Duration::from_millis(40));
     // avec l'écran vintage (défaut de la v1.0) : image calculée à 3 fois
     assert_eq!(m.image(Moniteur::Couleur).unwrap().largeur, 840);
-    // sans : l'image native, pixels purs
+    // sans : l'image native agrandie 3 fois, pixels purs, même taille
     m.options_mut().ecran.actif = false;
     let img = m.image(Moniteur::Couleur).expect("image GEN2");
-    assert_eq!((img.largeur, img.hauteur), (280, 192));
+    assert_eq!((img.largeur, img.hauteur), (840, 576));
     let magenta = m.palette()[1].rvb;
     assert_eq!(
-        &img.pixels[140 * 280 + 100][..3],
+        &img.pixels[(140 * 3) * 840 + 100 * 3][..3],
         &magenta[..],
         "pixel LORES magenta"
     );
