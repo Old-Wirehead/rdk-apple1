@@ -11,9 +11,10 @@
 //! est appliqué par le moniteur monochrome de l'interface commune 0.1.6
 //! (`VideoCouleur::phosphore_monochrome`).
 //!
-//! Avec l'écran vintage, l'image des moniteurs est à 3 fois la résolution :
-//! le zoom ×1 de l'interface commune correspond au zoom 3 de la v1.0. Sans
-//! lui, l'image native (280 × 192) est agrandie par le zoom commun.
+//! L'image des moniteurs est toujours à 3 fois la résolution, écran vintage
+//! allumé ou éteint : le zoom ×1 de l'interface commune correspond au zoom 3
+//! de la v1.0. Éteint, l'image native (280 × 192) est agrandie 3 fois sans
+//! lissage, pour que la case ne change jamais la taille de l'écran.
 
 use crate::i18n::tr;
 use rdk_pilotes::ImageVideo;
@@ -184,6 +185,31 @@ pub struct Tube {
     depart: Option<Instant>,
 }
 
+/// Agrandit `src` `f` fois en largeur et en hauteur, sans lissage : chaque
+/// point devient un carré de `f × f` points de la même couleur.
+pub fn agrandir(src: &ImageVideo, f: usize) -> ImageVideo {
+    let (w, h) = (src.largeur, src.hauteur);
+    let ww = w * f;
+    let mut pixels = Vec::with_capacity(ww * h * f);
+    for y in 0..h {
+        let ligne = &src.pixels[y * w..(y + 1) * w];
+        let debut = pixels.len();
+        for p in ligne {
+            for _ in 0..f {
+                pixels.push(*p);
+            }
+        }
+        for _ in 1..f {
+            pixels.extend_from_within(debut..debut + ww);
+        }
+    }
+    ImageVideo {
+        largeur: ww,
+        hauteur: h * f,
+        pixels,
+    }
+}
+
 impl Tube {
     /// Image du moniteur vue à travers le tube. `fond` : couleur d'un point
     /// éteint de `src`, `tau` : rémanence du phosphore, `couleur` : masque RVB possible.
@@ -202,11 +228,14 @@ impl Tube {
         self.dernier = Some(maintenant);
         let depart = *self.depart.get_or_insert(maintenant);
         if !r.actif {
-            // écran vintage éteint : l'image native (280 × 192), agrandie
-            // par le zoom du moniteur de la partie commune
+            // écran vintage éteint : l'image native, agrandie [`FACTEUR`]
+            // fois sans lissage (points nets). L'image garde ainsi la même
+            // taille que celle du tube : cocher ou décocher la case ne
+            // change que le rendu, jamais la taille de l'écran (bug de
+            // Wirehead du 21/12/2026).
             self.acc.clear();
             self.cache = None;
-            return src;
+            return agrandir(&src, FACTEUR);
         }
         let meme = self.source == src.pixels
             && self.reglages == Some(*r)
@@ -527,7 +556,9 @@ mod tests {
     }
 
     #[test]
-    fn taille_3x_avec_effet_native_sans() {
+    fn meme_taille_avec_ou_sans_effet() {
+        // bug de Wirehead du 21/12/2026 : la case « Écran vintage » ne doit
+        // pas changer la taille de l'écran
         let mut t = Tube::default();
         let r = ReglagesEcran::default();
         let a = t.image(damier(280, 192), &r, Phosphore::Vert.tau(), false);
@@ -538,8 +569,34 @@ mod tests {
             0.06,
             false,
         );
-        assert_eq!((b.largeur, b.hauteur), (280, 192));
-        assert_eq!(b.pixels[0], [255, 255, 255, 255]);
+        assert_eq!((b.largeur, b.hauteur), (840, 576));
+        // points nets : le point (0, 0) de l'image native couvre les 3 × 3
+        // premiers points, le point (1, 0) les 3 suivants
+        let src = damier(280, 192);
+        for y in 0..3 {
+            for x in 0..3 {
+                assert_eq!(b.pixels[y * 840 + x], src.pixels[0]);
+                assert_eq!(b.pixels[y * 840 + 3 + x], src.pixels[1]);
+            }
+        }
+        // et le dernier point de l'image native, en bas à droite
+        assert_eq!(b.pixels[575 * 840 + 839], src.pixels[191 * 280 + 279]);
+    }
+
+    #[test]
+    fn agrandir_taille_quelconque() {
+        let src = ImageVideo {
+            largeur: 2,
+            hauteur: 1,
+            pixels: vec![[1, 2, 3, 255], [4, 5, 6, 255]],
+        };
+        let a = agrandir(&src, 3);
+        assert_eq!((a.largeur, a.hauteur), (6, 3));
+        assert_eq!(a.pixels.len(), 18);
+        for y in 0..3 {
+            assert_eq!(&a.pixels[y * 6..y * 6 + 3], &[[1, 2, 3, 255]; 3]);
+            assert_eq!(&a.pixels[y * 6 + 3..y * 6 + 6], &[[4, 5, 6, 255]; 3]);
+        }
     }
 
     #[test]
