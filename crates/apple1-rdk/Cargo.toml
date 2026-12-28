@@ -44,11 +44,14 @@ path = "src/main.rs"
 # Puis RDK-Interface-Commune#84 (6f9828c) : contrats des pilotes 1.3.0 et 1.4.0
 # (boutons du groupe Cassette, 🔊 et volume, 📼 et ⚙ de la Bibliothèque, dossier
 # de la bibliothèque transmis à la machine), écran sans cadre « ⌨ machine ».
+# Puis RDK-Interface-Commune#109 (58fdbde) : contrats des pilotes 1.5.0 à 1.8.0
+# (avertissements de syntaxe, ligne du source dans le Désassemblage, 📤 Exporter,
+# lecteurs de disquettes), tous facultatifs : l'Apple 1 garde leurs défauts.
 # Changer de version de l'interface commune = changer ces deux révisions, ensemble.
 [dependencies]
 apple1-core = { path = "../apple1-core" }
-rdk-pilotes = { git = "https://github.com/Old-Wirehead/RDK-Interface-Commune", rev = "6f9828c1ca7e8b817d3330da412bb914fa8a7fc6" }
-rdk-interface = { git = "https://github.com/Old-Wirehead/RDK-Interface-Commune", rev = "6f9828c1ca7e8b817d3330da412bb914fa8a7fc6" }
+rdk-pilotes = { git = "https://github.com/Old-Wirehead/RDK-Interface-Commune", rev = "58fdbde88ce39d75b1e8d25dc1237bc4a56ccc41" }
+rdk-interface = { git = "https://github.com/Old-Wirehead/RDK-Interface-Commune", rev = "58fdbde88ce39d75b1e8d25dc1237bc4a56ccc41" }
 # Même version que celle utilisée par rdk-interface (type de retour de `main`).
 eframe = { version = "0.36", default-features = false, features = ["glow", "x11", "wayland", "default_fonts"] }
 # Comme la v1.0 (apple1-gui) : cassettes reconnues (SHA-256), photos → art ASCII.
