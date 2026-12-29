@@ -8,7 +8,14 @@ fn screen(m: &Machine) -> String {
 
 #[test]
 fn direct_commands_typed_at_once_all_run() {
-    let mut m = Machine::new(Config::default());
+    // with the display of the real machine, then without its delay
+    for display_throttle in [true, false] {
+        run_direct_commands(Config { display_throttle, ..Config::default() });
+    }
+}
+
+fn run_direct_commands(config: Config) {
+    let mut m = Machine::new(config);
     m.load(apple1_core::g2basic::ADDRESS, apple1_core::g2basic::IMAGE);
     m.reset();
     m.run_cycles(200_000);

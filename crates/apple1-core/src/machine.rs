@@ -95,9 +95,11 @@ pub struct Board {
     pub aci_accesses: u64,
     pub key_queue: VecDeque<u8>,
     pub(crate) next_key_cycle: u64,
-    /// Cycle of the last read of KBDCR ($D011), and whether two reads came
-    /// close together since the last RETURN: the CPU spins in a key wait loop.
-    kbdcr_read: u64,
+    /// Cycle of the last read of KBDCR ($D011) that found no key, and whether
+    /// two of them came close together since the last RETURN was taken: the
+    /// CPU spins in a key wait loop. Reads that see the RETURN itself do not
+    /// count, whatever the speed of the display.
+    kbdcr_read: Option<u64>,
     kbd_polled: bool,
     /// After a typed RETURN, the next queued key waits until the program asks
     /// for a key again, from this cycle on (#11).
@@ -130,7 +132,7 @@ impl Board {
             aci_accesses: 0,
             key_queue: VecDeque::new(),
             next_key_cycle: 0,
-            kbdcr_read: 0,
+            kbdcr_read: None,
             kbd_polled: false,
             after_return: None,
             gen2: Gen2::new(config.color_50hz),
@@ -290,6 +292,7 @@ impl Board {
                 if k & 0x7F == 0x0D {
                     self.after_return = Some(self.cycles);
                     self.kbd_polled = false;
+                    self.kbdcr_read = None;
                 }
             }
         }
@@ -350,13 +353,13 @@ impl Bus for Board {
                 if a & 3 == 2 {
                     self.update_display_busy();
                 }
-                if a & 3 == 1 {
+                if a & 3 == 1 && !self.pia.key_available() {
                     // a key wait loop reads KBDCR every few cycles; a running
                     // program checks it far less often
-                    if self.cycles - self.kbdcr_read <= 40 {
+                    if self.kbdcr_read.is_some_and(|c| self.cycles.saturating_sub(c) <= 40) {
                         self.kbd_polled = true;
                     }
-                    self.kbdcr_read = self.cycles;
+                    self.kbdcr_read = Some(self.cycles);
                 }
                 self.pia.read(a as u8)
             }

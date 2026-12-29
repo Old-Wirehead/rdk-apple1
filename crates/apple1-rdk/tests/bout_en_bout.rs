@@ -1011,3 +1011,42 @@ fn basic_g2_ctrl_d_sort_d_auto() {
     let t = m.texte_ecran();
     assert!(t.contains("100 PRINT 1") && !t.contains("SYNTAX ERR"), "{t}");
 }
+
+/// rdk-apple1#10 : un source enregistré par le Bloc-notes en « UTF-8 avec
+/// BOM » se lance comme les autres, et la vérification ne le refuse pas.
+#[test]
+fn source_avec_bom_du_bloc_notes() {
+    let mut m = machine();
+    let basic = "\u{feff}10 PRINT 6*7\r\n20 END\r\n";
+    let asm = "\u{feff}  .org $0300\r\n  LDA #$C1\r\n  JSR $FFEF\r\n  JMP $FF1F\r\n";
+    for s in m.pilotes_syntaxe() {
+        let texte = if s.commentaire() == Some("REM") {
+            basic
+        } else {
+            asm
+        };
+        assert!(s.verifier(texte).is_empty(), "{}", s.nom());
+    }
+    m.editeur_lancer(&doc(Langage::Basic, basic)).unwrap();
+    assert!(m.jusqua_attente(20_000_000));
+    assert!(
+        m.texte_ecran().lines().any(|l| l.trim() == "42"),
+        "{}",
+        m.texte_ecran()
+    );
+    m.editeur_lancer(&doc(Langage::Assembleur, asm)).unwrap();
+}
+
+/// rdk-apple1#11 : des commandes tapées ou collées d'un coup s'exécutent toutes.
+#[test]
+fn commandes_collees_toutes_executees() {
+    let mut m = machine();
+    // un premier listing charge le BASIC et laisse son invite
+    m.editeur_lancer(&doc(Langage::Basic, "10 END\n")).unwrap();
+    assert!(m.jusqua_attente(20_000_000), "{}", m.texte_ecran());
+    m.taper("PRINT 3+4\rA=5\rPRINT A*2\r");
+    assert!(m.jusqua_attente(20_000_000), "{}", m.texte_ecran());
+    let e = m.texte_ecran();
+    assert!(e.lines().any(|l| l.trim() == "7"), "{e}");
+    assert!(e.lines().any(|l| l.trim() == "10"), "{e}");
+}
