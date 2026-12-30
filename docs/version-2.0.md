@@ -72,6 +72,7 @@ Le code de la v1.0 est lu dans ses sources (`crates/apple1-gui`, intouché) par 
 
 - `📼 Insérer` met sur la bande le fichier choisi dans la Bibliothèque (une cassette WAV, ou un programme converti) ; `▶` Lecture, `⏹` Stop (la bande garde sa place ; pendant un enregistrement, la cassette est écrite dans `Cassettes/`), `⏪` Rembobiner, `⏺` Enregistrer la sortie de l'ACI, `⏏` Éjecter.
 - Dans la Bibliothèque, `📼` charge un programme par la cassette puis le lance ; `▶` lance à l'adresse réglée dans le `⚙` commun quand il y en a une.
+- `⏹` puis `▶` pendant un chargement : la lecture reprend au même endroit. L'ACI peut y perdre des bits ; le kit vérifie donc la mémoire à la fin de la bande, lance le programme s'il est bon, et sinon signale l'échec sans rien lancer.
 - Les anciens boutons de la machine « ⏺ Sortie ACI » et « 🔊 Son » sont retirés (choix de Wirehead du 29/11/2026).
 
 ## Pas encore repris de la v1.0

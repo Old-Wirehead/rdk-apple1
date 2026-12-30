@@ -527,7 +527,9 @@ impl TapePlayer {
     pub fn level_at(&mut self, now: f64) -> bool {
         if self.started_at.is_none() {
             if !self.autostart {
-                return false;
+                // a stopped tape holds the level under the head: falling back to
+                // low would add a half-wave that the ACI takes for the sync bit (#14)
+                return self.level;
             }
             self.start(now);
         }
@@ -564,6 +566,23 @@ mod range_text_tests {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// #14: stopping the tape and starting it again adds no edge.
+    #[test]
+    fn stopped_tape_holds_its_level() {
+        let mut p = TapePlayer::new(vec![0.1, 0.2, 0.3], "t");
+        p.autostart = false;
+        assert!(!p.level_at(0.0));
+        p.start(0.0);
+        assert!(p.level_at(0.15));
+        p.started_at = None;
+        assert!(p.level_at(5.0));
+        p.started_at = Some(5.0 - 0.15);
+        assert!(p.level_at(5.0));
+        assert!(!p.level_at(5.1));
+        p.rewind();
+        assert!(!p.level_at(6.0));
+    }
 
     #[test]
     fn render_and_detect_are_inverse() {
