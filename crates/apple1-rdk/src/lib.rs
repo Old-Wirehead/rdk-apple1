@@ -893,13 +893,14 @@ impl MachineApple1 {
             tr("Integer BASIC")
         };
         Ok(trf!(
-            "{0} : {1} ligne(s), {2} octets, LOMEM ${3}, HIMEM ${4} ({5} Ko) ; E2B3R{6}",
+            "{0} : {1} ligne(s), {2} octets, LOMEM ${3}, HIMEM ${4} ({5} Ko), {6} octets libres pour les variables ; E2B3R{7}",
             basic,
             n,
             l.size(),
             format!("{:04X}", image.lomem),
             format!("{:04X}", image.himem),
             image.ram_kb(),
+            image.free(),
             if lancer {
                 tr(" puis RUN")
             } else {
@@ -1608,7 +1609,7 @@ impl RomMachine for MachineApple1 {
             // (rdk-apple1#17, point 3 ; rien n'est renommé sans l'utilisateur)
             if let Some(autre) = basic_sous_un_autre_nom(&ou) {
                 return VerdictRom::non_reconnues(trf!(
-                    "{0} est votre Integer BASIC d'origine, mais sous un autre nom : renommez-le en {1} (dans {2}), puis redémarrez le kit",
+                    "{0} est votre Integer BASIC d'origine, mais sous un autre nom : renommez-le en {1} (dans {2}), puis « Rechercher les ROM » (clic droit sur le bouton ROM, ou Préférences → ROM)",
                     autre,
                     FICHIER_BASIC,
                     ou.display()
@@ -1963,27 +1964,32 @@ impl DebogueurMemoire for MachineApple1 {
         if !self.basic_present() {
             return Vec::new();
         }
-        debug::basic_vars(&|a| self.m.board.peek(a))
-            .into_iter()
-            .map(|v| {
-                let valeur = match &v.value {
-                    VarValue::Str(s, _) => format!("\"{s}\""),
-                    VarValue::Int(l) if l.len() == 1 => l[0].to_string(),
-                    VarValue::Int(l) => format!(
-                        "({})",
-                        l.iter()
-                            .take(16)
-                            .map(|x| x.to_string())
-                            .collect::<Vec<_>>()
-                            .join(", ")
-                    ),
-                };
-                Variable {
-                    nom: v.name,
-                    valeur,
-                }
-            })
-            .collect()
+        let lire = |a: u16| self.m.board.peek(a);
+        // comme la v1.0, la ligne BASIC en cours, lue dans le pointeur de
+        // l'interpréteur ; programme fini, c'est la dernière ligne exécutée
+        let ligne = debug::basic_current_line(&lire).map(|l| Variable {
+            nom: tr("Ligne en cours").into(),
+            valeur: l.to_string(),
+        });
+        let variables = debug::basic_vars(&lire).into_iter().map(|v| {
+            let valeur = match &v.value {
+                VarValue::Str(s, _) => format!("\"{s}\""),
+                VarValue::Int(l) if l.len() == 1 => l[0].to_string(),
+                VarValue::Int(l) => format!(
+                    "({})",
+                    l.iter()
+                        .take(16)
+                        .map(|x| x.to_string())
+                        .collect::<Vec<_>>()
+                        .join(", ")
+                ),
+            };
+            Variable {
+                nom: v.name,
+                valeur,
+            }
+        });
+        ligne.into_iter().chain(variables).collect()
     }
 }
 
