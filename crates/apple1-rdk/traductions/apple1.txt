@@ -2405,7 +2405,7 @@ pt ; digite RUN ou LIST
 @ {0} est votre Integer BASIC d'origine, mais sous un autre nom : renommez-le en {1} (dans {2}), puis « Rechercher les ROM » dans ⚙ Préférences → ROM
 en {0} is your original Integer BASIC, but under another name: rename it {1} (in {2}), then “Search for ROMs” in ⚙ Preferences → ROM
 de {0} ist Ihr originales Integer BASIC, aber unter anderem Namen: benennen Sie es in {1} um (in {2}), dann „ROMs suchen“ in ⚙ Einstellungen → ROM
-ru {0} — ваш оригинальный Integer BASIC, но под другим именем: переименуйте его в {1} (в {2}), затем «Искать ПЗУ» в ⚙ Настройки → ПЗУ
+ru {0} — ваш оригинальный Integer BASIC, но под другим именем: переименуйте его в {1} (в {2}), затем «Искать ПЗУ» в ⚙ Настройки → ROM
 es {0} es su Integer BASIC original, pero con otro nombre: renómbrelo a {1} (en {2}), luego «Buscar las ROM» en ⚙ Preferencias → ROM
 it {0} è il vostro Integer BASIC originale, ma con un altro nome: rinominatelo in {1} (in {2}), poi «Cerca le ROM» in ⚙ Preferenze → ROM
 pt {0} é o seu Integer BASIC original, mas com outro nome: renomeie-o para {1} (em {2}), depois «Procurar as ROM» em ⚙ Preferências → ROM
