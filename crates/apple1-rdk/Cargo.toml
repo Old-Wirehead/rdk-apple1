@@ -50,11 +50,13 @@ path = "src/main.rs"
 # Puis RDK-Interface-Commune#116 (69a22df) : barre d'icônes sur deux lignes puis
 # menu « » », touches Maj et Alt envoyées seules (l'Apple 1 les ignore), contrat
 # des pilotes 1.9.0 (question avant un bouton, facultative).
+# Puis RDK-Interface-Commune#120 (b4b77e0) : une fenêtre rouverte reprend sa
+# place et sa taille (rdk-apple1#8) ; panneaux (#119), configurations (#118).
 # Changer de version de l'interface commune = changer ces deux révisions, ensemble.
 [dependencies]
 apple1-core = { path = "../apple1-core" }
-rdk-pilotes = { git = "https://github.com/Old-Wirehead/RDK-Interface-Commune", rev = "69a22df4b54d6955d219fe66515c74a39a465efe" }
-rdk-interface = { git = "https://github.com/Old-Wirehead/RDK-Interface-Commune", rev = "69a22df4b54d6955d219fe66515c74a39a465efe" }
+rdk-pilotes = { git = "https://github.com/Old-Wirehead/RDK-Interface-Commune", rev = "b4b77e03d044852f8e94836de53d198fb7ee0c6c" }
+rdk-interface = { git = "https://github.com/Old-Wirehead/RDK-Interface-Commune", rev = "b4b77e03d044852f8e94836de53d198fb7ee0c6c" }
 # Même version que celle utilisée par rdk-interface (type de retour de `main`).
 eframe = { version = "0.36", default-features = false, features = ["glow", "x11", "wayland", "default_fonts"] }
 # Comme la v1.0 (apple1-gui) : cassettes reconnues (SHA-256), photos → art ASCII.

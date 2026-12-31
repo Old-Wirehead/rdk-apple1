@@ -2159,7 +2159,7 @@ checksum = "20675572f6f24e9e76ef639bc5552774ed45f1c30e2951e1e99c59888861c539"
 [[package]]
 name = "rdk-interface"
 version = "0.1.10"
-source = "git+https://github.com/Old-Wirehead/RDK-Interface-Commune?rev=69a22df4b54d6955d219fe66515c74a39a465efe#69a22df4b54d6955d219fe66515c74a39a465efe"
+source = "git+https://github.com/Old-Wirehead/RDK-Interface-Commune?rev=b4b77e03d044852f8e94836de53d198fb7ee0c6c#b4b77e03d044852f8e94836de53d198fb7ee0c6c"
 dependencies = [
  "chrono",
  "dirs",
@@ -2174,7 +2174,7 @@ dependencies = [
 [[package]]
 name = "rdk-machine-factice"
 version = "0.1.10"
-source = "git+https://github.com/Old-Wirehead/RDK-Interface-Commune?rev=69a22df4b54d6955d219fe66515c74a39a465efe#69a22df4b54d6955d219fe66515c74a39a465efe"
+source = "git+https://github.com/Old-Wirehead/RDK-Interface-Commune?rev=b4b77e03d044852f8e94836de53d198fb7ee0c6c#b4b77e03d044852f8e94836de53d198fb7ee0c6c"
 dependencies = [
  "rdk-pilotes",
 ]
@@ -2182,7 +2182,7 @@ dependencies = [
 [[package]]
 name = "rdk-pilotes"
 version = "0.1.10"
-source = "git+https://github.com/Old-Wirehead/RDK-Interface-Commune?rev=69a22df4b54d6955d219fe66515c74a39a465efe#69a22df4b54d6955d219fe66515c74a39a465efe"
+source = "git+https://github.com/Old-Wirehead/RDK-Interface-Commune?rev=b4b77e03d044852f8e94836de53d198fb7ee0c6c#b4b77e03d044852f8e94836de53d198fb7ee0c6c"
 
 [[package]]
 name = "read-fonts"
