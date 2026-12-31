@@ -1870,6 +1870,10 @@ impl ClavierMachine for MachineApple1 {
         }
         if touche.caractere.is_none() {
             match touche.nom.as_str() {
+                // la touche Maj du clavier de l'hôte (interface commune #106)
+                // arrive avec `maj` : le caractère tapé en tient déjà compte
+                // (« 1 » se tape avec Maj sur un clavier français)
+                clavier::MAJ if touche.maj => return,
                 clavier::MAJ => {
                     self.maj = !self.maj;
                     return;
@@ -2603,16 +2607,6 @@ impl Machine for MachineApple1 {
         let mut v = vec![bouton(BOUTON_CHARGEMENT_CASSETTE, "📼", tr("Temps réel"), tr("Allumé : Charger et ▶ de la bibliothèque passent par la cassette, comme sur la vraie machine (RESET, C100R, lecture de l'ACI en temps réel). Éteint : chargement ⚡ rapide, directement en mémoire."), o.cassette)];
         v.push(bouton(BOUTON_SAUVER, "💾", tr("Sauver"), tr("Sauver une ou plusieurs plages de la mémoire : .woz (dump du Woz Monitor), cassette .wav / .aiff, .bin, .prg, Intel .hex ou .dump."), self.fenetres.sauver.ouvert));
         v.push(bouton(BOUTON_GEN2, "🌈", "GEN2", tr("Carte couleur GEN2 d'Uncle Bernie : LORES, HIRES, TEXTE et MIXED (commutateurs $C250-$C257), RAM $0000-$BFFF ; son image va au moniteur couleur."), o.gen2));
-        if o.gen2 {
-            v.push(bouton(
-                BOUTON_GEN2_50HZ,
-                "〰",
-                tr("50 Hz"),
-                tr("GEN2 : balayage 50 Hz (PAL) au lieu de 60 Hz (NTSC)."),
-                o.gen2_50hz,
-            ));
-            v.push(bouton(BOUTON_ACCOLADES, "{}", tr("Accolades grasses"), tr("GEN2 : dessin des accolades du générateur de caractères (grasses par défaut, ou fines)."), o.accolades_grasses));
-        }
         v.push(bouton(BOUTON_PLAB, "🎮", "P-LAB", tr("Carte graphique P-LAB : TMS9918A en $CC00-$CC01 (Graphics I et II, Multicolor, Text, sprites) ; son image va au moniteur couleur."), o.plab));
         if o.plab {
             v.push(bouton(
@@ -2623,9 +2617,6 @@ impl Machine for MachineApple1 {
                 o.plab_nmi,
             ));
             v.push(bouton(BOUTON_CODETANK, "💾", tr("CodeTank"), tr("P-LAB : EEPROM CodeTank en $4000-$7FFF, lue dans le dossier P-LAB de la bibliothèque (votre image .bin ou .rom, 16 Ko au plus) ; second clic : la retirer."), self.m.board.config.codetank.is_some()));
-        }
-        if o.gen2 && o.plab {
-            v.push(bouton(BOUTON_SOURCE, "🖵", tr("Écran P-LAB"), tr("Les deux cartes sont branchées : le moniteur couleur montre la P-LAB (allumé) ou la GEN2 (éteint)."), o.source == SourceCouleur::Plab));
         }
         v.push(bouton(BOUTON_ECRAN_VINTAGE, "📺", tr("Vintage"), tr("Écran vintage : imitation d'un moniteur à tube des années 1970 : lignes de balayage, rémanence, halo, tube bombé."), o.ecran.actif));
         v.push(bouton(
@@ -2640,6 +2631,21 @@ impl Machine for MachineApple1 {
         v.push(bouton(BOUTON_REGLAGES_PROGRAMME, "⚙", tr("Réglages"), tr("Réglages par programme (v1.0) : plages, adresses, commande de lancement et BASIC du dernier programme de la bibliothèque, ou d'un autre ; rangés dans programs.json."), self.fenetres.reglages.ouvert));
         v.push(bouton(BOUTON_GITHUB, "🐙", "GitHub", tr("Projets GitHub : téléchargés dans le dossier GitHub de la bibliothèque, mis à jour, et « ▶ Tester le dernier build »."), self.fenetres.github.ouvert));
         v.push(bouton(BOUTON_EXEMPLES, "📥", tr("Exemples"), tr("Copie les exemples du kit (BASIC, assembleur, GEN2, P-LAB, art ASCII, cassette) dans votre bibliothèque, sans rien remplacer."), false));
+        // boutons propres à la GEN2 à la fin : la brancher ou la débrancher ne
+        // déplace pas les autres (interface commune #115)
+        if o.gen2 {
+            v.push(bouton(
+                BOUTON_GEN2_50HZ,
+                "〰",
+                tr("50 Hz"),
+                tr("GEN2 : balayage 50 Hz (PAL) au lieu de 60 Hz (NTSC)."),
+                o.gen2_50hz,
+            ));
+            v.push(bouton(BOUTON_ACCOLADES, "{}", tr("Accolades grasses"), tr("GEN2 : dessin des accolades du générateur de caractères (grasses par défaut, ou fines)."), o.accolades_grasses));
+        }
+        if o.gen2 && o.plab {
+            v.push(bouton(BOUTON_SOURCE, "🖵", tr("Écran P-LAB"), tr("Les deux cartes sont branchées : le moniteur couleur montre la P-LAB (allumé) ou la GEN2 (éteint)."), o.source == SourceCouleur::Plab));
+        }
         v
     }
     fn manifeste_basculer_peripherique(&mut self, id: &str) {

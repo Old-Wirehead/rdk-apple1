@@ -962,6 +962,52 @@ fn lancer_un_source_assembleur() {
     let _ = std::fs::remove_dir_all(&d);
 }
 
+/// Interface commune #115 : brancher ou débrancher la GEN2 ne déplace pas les
+/// autres boutons ; les siens sont à la fin.
+#[test]
+fn boutons_de_la_gen2_a_la_fin() {
+    for plab in [false, true] {
+        let mut m = machine();
+        let ids = |m: &MachineApple1| -> Vec<String> {
+            m.manifeste_boutons_peripheriques().into_iter().map(|b| b.id).collect()
+        };
+        if m.options_mut().plab != plab {
+            m.manifeste_basculer_peripherique(apple1_rdk::BOUTON_PLAB);
+        }
+        let sans = ids(&m);
+        m.manifeste_basculer_peripherique(apple1_rdk::BOUTON_GEN2);
+        let avec = ids(&m);
+        assert!(avec.len() > sans.len(), "{avec:?}");
+        assert_eq!(avec[..sans.len()], sans[..], "P-LAB {plab}");
+        m.manifeste_basculer_peripherique(apple1_rdk::BOUTON_GEN2);
+        assert_eq!(ids(&m), sans);
+    }
+}
+
+/// Interface commune #106 : la touche Maj de l'hôte arrive seule ; elle ne
+/// doit pas changer le caractère tapé (chiffres d'un clavier français). Celle
+/// du clavier dessiné reste rémanente.
+#[test]
+fn maj_de_l_hote_ne_change_pas_le_caractere() {
+    let mut m = machine();
+    let maj = ToucheHote {
+        maj: true,
+        ..touche("Maj", None)
+    };
+    m.touche_machine(&maj, true);
+    m.touche_machine(&touche("1", Some('1')), true);
+    m.touche_machine(&touche("1", Some('1')), false);
+    m.touche_machine(&maj, false);
+    m.touche_machine(&touche("Alt", None), true);
+    m.touche_machine(&touche("Alt", None), false);
+    m.jusqua_attente(200_000);
+    m.touche_machine(&touche("Maj", None), true);
+    m.touche_machine(&touche("Maj", None), false);
+    m.touche_machine(&touche("1", Some('1')), true);
+    m.jusqua_attente(200_000);
+    assert!(m.texte_ecran().contains("1!"), "{}", m.texte_ecran());
+}
+
 /// 0.1.7 : les textes de la machine ont leur traduction (la langue
 /// courante est globale : l'essai lit la table sans la changer, pour ne pas
 /// gêner les essais qui tournent en même temps).
