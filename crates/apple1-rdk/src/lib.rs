@@ -305,6 +305,11 @@ struct Chargement {
     lancer: Option<String>,
     debut: f64,
     fin: Option<f64>,
+    /// Octets attendus en mémoire à la fin de la bande.
+    blocs: Arc<Vec<(u16, Vec<u8>)>>,
+    /// La bande a été arrêtée puis relancée pendant la lecture : l'ACI a pu
+    /// perdre des bits, la mémoire est vérifiée avant de lancer (#14).
+    a_verifier: bool,
 }
 
 impl MachineApple1 {
@@ -931,6 +936,8 @@ impl MachineApple1 {
             lancer,
             debut: self.m.board.now_secs(),
             fin: None,
+            blocs: Arc::new(p.blocks.clone()),
+            a_verifier: false,
         });
         self.dernier = Some(p);
         self.erreurs.clear();
@@ -975,6 +982,10 @@ impl MachineApple1 {
     /// Suit la lecture 📼 : quand la cassette est finie, le programme est en
     /// mémoire (et lancé pour ▶). v1.0 : `loading_tick`.
     fn suivre_chargement(&mut self) {
+        // bande arrêtée par ⏹ : le chargement attend ▶ Lecture
+        if self.pause_bande.is_some() {
+            return;
+        }
         let Some(c) = self.chargement.clone() else {
             return;
         };
@@ -1008,6 +1019,21 @@ impl MachineApple1 {
         let fin = self.chargement.as_ref().and_then(|c| c.fin);
         if fin.map(|f| maintenant - f > 0.3).unwrap_or(false) {
             self.chargement = None;
+            let bon = |(a, octets): &(u16, Vec<u8>)| {
+                octets
+                    .iter()
+                    .enumerate()
+                    .all(|(i, o)| self.m.board.peek(a.wrapping_add(i as u16)) == *o)
+            };
+            if c.a_verifier && !c.blocs.iter().all(bon) {
+                let t = trf!(
+                    "{0} : chargement échoué après l'arrêt de la cassette ; relancez-le depuis la Bibliothèque",
+                    c.nom
+                );
+                let _ = self.erreur(t.clone());
+                self.noter(t);
+                return;
+            }
             match c.lancer {
                 Some(touches) => {
                     self.m.reset();
@@ -1521,7 +1547,9 @@ impl MachineApple1 {
                     let t = b.position(maintenant);
                     b.started_at = None;
                     self.pause_bande = Some(t);
-                    self.chargement = None;
+                    if let Some(c) = &mut self.chargement {
+                        c.a_verifier = true;
+                    }
                     trf!("cassette arrêtée à {0} s", format!("{t:.1}"))
                 } else {
                     tr("la cassette est déjà arrêtée").to_string()
@@ -2458,7 +2486,7 @@ impl MachineEtatPilote for MachineApple1 {
                 ),
             ));
         }
-        if let Some(c) = &self.chargement {
+        if let Some(c) = self.chargement.as_ref().filter(|_| self.pause_bande.is_none()) {
             complements.push(("📼".to_string(), trf!("lecture de {0}", c.nom)));
         }
         if self.opts.ecran.actif {
@@ -2510,6 +2538,10 @@ impl Machine for MachineApple1 {
         ]
     }
     fn machine_reset(&mut self) {
+        // RESET pendant une pause de la bande : l'ACI ne lit plus
+        if self.pause_bande.is_some() {
+            self.chargement = None;
+        }
         self.m.reset();
         self.dbg.cont();
         self.marche = Marche::Marche;

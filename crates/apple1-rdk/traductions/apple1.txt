@@ -942,6 +942,14 @@ es {0}: el ACI no lee el casete (teclee C100R y luego el rango seguido de R)
 it {0}: l'ACI non legge la cassetta (digita C100R poi l'intervallo seguito da R)
 pt {0}: o ACI não lê a cassete (tecle C100R e depois o intervalo seguido de R)
 
+@ {0} : chargement échoué après l'arrêt de la cassette ; relancez-le depuis la Bibliothèque
+en {0}: loading failed after the tape was stopped; start it again from the Library
+de {0}: Laden nach dem Anhalten der Kassette fehlgeschlagen; bitte aus der Bibliothek neu starten
+ru {0}: загрузка не удалась после остановки кассеты; запустите её снова из библиотеки
+es {0}: la carga ha fallado tras detener la cinta; vuelva a iniciarla desde la Biblioteca
+it {0}: caricamento non riuscito dopo l'arresto della cassetta; riavvialo dalla Libreria
+pt {0}: o carregamento falhou após a paragem da fita; reinicie-o a partir da Biblioteca
+
 @ {0} : chargé par la cassette, lancé ({1})
 en {0}: loaded from the tape, started ({1})
 de {0}: von der Kassette geladen, gestartet ({1})

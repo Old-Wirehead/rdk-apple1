@@ -772,6 +772,94 @@ fn chargement_par_cassette_en_temps_reel() {
     assert_eq!(lu, (1..=8).collect::<Vec<u8>>(), "{}", m.texte_ecran());
 }
 
+/// Programme qui écrit `$5A` en `$0010` quand il est lancé.
+const TEMOIN: [u8; 7] = [0xA9, 0x5A, 0x85, 0x10, 0x4C, 0x1F, 0xFF];
+
+/// Lit `TEMOIN` par la cassette avec ⏹ à `arret` s puis ▶ après 21 s et
+/// `pause_us` µs (le compteur de l'ACI tourne pendant l'arrêt : la reprise
+/// dépend de cette durée à quelques dizaines de µs près) ; rend la mémoire,
+/// le dernier message, et si le programme a été lancé.
+fn arret_puis_lecture(arret: f64, pause_us: u64, bande_coupee: bool) -> (Vec<u8>, String, bool) {
+    let mut m = machine();
+    let p = programme_octets("temoin.woz", b"0300: A9 5A 85 10 4C 1F FF\n".to_vec());
+    m.jouer_par_cassette(&p).unwrap();
+    let position = |m: &mut MachineApple1| {
+        let t = m.coeur().board.now_secs();
+        m.coeur().board.player.as_ref().unwrap().position(t)
+    };
+    while position(&mut m) < arret {
+        m.coeur_mut().run_cycles(100);
+    }
+    m.cassette_commande(CommandeCassette::Stop, None).unwrap();
+    // plus de 20 s d'arrêt : le chargement attend, sans message d'échec
+    for _ in 0..210 {
+        m.machine_avancer(Duration::from_millis(100));
+    }
+    m.machine_avancer(Duration::from_micros(pause_us));
+    assert!(m.chargement_en_cours(), "arrêt à {arret} s");
+    if bande_coupee {
+        m.coeur_mut().board.player.as_mut().unwrap().edges.pop();
+        m.coeur_mut().board.player.as_mut().unwrap().edges.truncate(1000);
+    }
+    m.cassette_commande(CommandeCassette::Lecture, None).unwrap();
+    for _ in 0..300 {
+        if !m.chargement_en_cours() {
+            break;
+        }
+        m.machine_avancer(Duration::from_millis(50));
+    }
+    assert!(!m.chargement_en_cours(), "arrêt à {arret} s");
+    let message = m
+        .etat()
+        .complements
+        .iter()
+        .find(|c| c.0 == "Message")
+        .map(|c| c.1.clone())
+        .unwrap_or_default();
+    for _ in 0..40 {
+        m.machine_avancer(Duration::from_millis(50));
+    }
+    let lu = (0x300..0x307).map(|a| m.dump_lire(a).unwrap()).collect();
+    (lu, message, m.dump_lire(0x10) == Some(0x5A))
+}
+
+/// #14 : ⏹ puis ▶ pendant un chargement ; le programme est lancé s'il est
+/// bien en mémoire, sinon l'échec est signalé et rien n'est lancé.
+#[test]
+fn arret_puis_lecture_pendant_un_chargement() {
+    let mut reussis = 0;
+    for i in 0..10 {
+        let arret = 3.0 + 0.6137 * i as f64;
+        let (lu, message, lance) = arret_puis_lecture(arret, 1_370 * i, false);
+        let bon = lu == TEMOIN;
+        println!("arrêt à {arret:.2} s : {bon} {message}");
+        assert_eq!(lance, bon, "arrêt à {arret} s : {message}");
+        assert_eq!(message.contains("échoué"), !bon, "arrêt à {arret} s : {message}");
+        reussis += bon as u32;
+    }
+    assert!(reussis >= 4, "{reussis} reprises réussies sur 10");
+}
+
+#[test]
+fn chargement_echoue_apres_un_arret_signale_et_non_lance() {
+    let (lu, message, lance) = arret_puis_lecture(5.0, 0, true);
+    assert_ne!(lu, TEMOIN);
+    assert!(message.contains("échoué"), "{message}");
+    assert!(!lance);
+}
+
+#[test]
+fn reset_pendant_l_arret_de_la_cassette_annule_le_chargement() {
+    let mut m = machine();
+    let p = programme_octets("temoin.woz", b"0300: A9 5A 85 10 4C 1F FF\n".to_vec());
+    m.jouer_par_cassette(&p).unwrap();
+    m.coeur_mut().run_cycles(5_000_000);
+    m.cassette_commande(CommandeCassette::Stop, None).unwrap();
+    assert!(m.chargement_en_cours());
+    m.machine_reset();
+    assert!(!m.chargement_en_cours());
+}
+
 #[test]
 fn ram_etendue_pour_un_programme_haut() {
     let mut m = machine();
