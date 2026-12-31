@@ -984,6 +984,30 @@ fn boutons_de_la_gen2_a_la_fin() {
     }
 }
 
+/// Même règle pour la P-LAB : seuls les boutons propres à la GEN2, après les
+/// siens, se décalent quand les deux cartes sont branchées.
+#[test]
+fn boutons_de_la_plab_a_la_fin() {
+    let mut m = machine();
+    let ids = |m: &MachineApple1| -> Vec<String> {
+        m.manifeste_boutons_peripheriques().into_iter().map(|b| b.id).collect()
+    };
+    let communs = ids(&m);
+    assert!(!m.options_mut().plab && !m.options_mut().gen2);
+    m.manifeste_basculer_peripherique(apple1_rdk::BOUTON_PLAB);
+    let plab = ids(&m);
+    assert_eq!(plab[..communs.len()], communs[..]);
+    assert_eq!(
+        plab[communs.len()..],
+        [apple1_rdk::BOUTON_PLAB_NMI, apple1_rdk::BOUTON_CODETANK]
+    );
+    m.manifeste_basculer_peripherique(apple1_rdk::BOUTON_GEN2);
+    let deux = ids(&m);
+    assert_eq!(deux[..plab.len()], plab[..]);
+    m.manifeste_basculer_peripherique(apple1_rdk::BOUTON_PLAB);
+    assert_eq!(ids(&m)[..communs.len()], communs[..]);
+}
+
 /// Interface commune #106 : la touche Maj de l'hôte arrive seule ; elle ne
 /// doit pas changer le caractère tapé (chiffres d'un clavier français). Celle
 /// du clavier dessiné reste rémanente.
