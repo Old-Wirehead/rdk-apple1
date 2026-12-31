@@ -276,7 +276,7 @@ fn rom_sous_un_autre_nom() {
     assert!(
         !v.reconnues
             && v.message.contains("apple1basic.bin")
-            && v.message.contains("Rechercher les ROM")
+            && v.message.contains("« Rechercher les ROM » dans ⚙ Préférences → ROM")
             && !v.message.contains("redémarr"),
         "{}",
         v.message

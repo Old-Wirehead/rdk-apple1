@@ -1609,7 +1609,7 @@ impl RomMachine for MachineApple1 {
             // (rdk-apple1#17, point 3 ; rien n'est renommé sans l'utilisateur)
             if let Some(autre) = basic_sous_un_autre_nom(&ou) {
                 return VerdictRom::non_reconnues(trf!(
-                    "{0} est votre Integer BASIC d'origine, mais sous un autre nom : renommez-le en {1} (dans {2}), puis « Rechercher les ROM » (clic droit sur le bouton ROM, ou Préférences → ROM)",
+                    "{0} est votre Integer BASIC d'origine, mais sous un autre nom : renommez-le en {1} (dans {2}), puis « Rechercher les ROM » dans ⚙ Préférences → ROM",
                     autre,
                     FICHIER_BASIC,
                     ou.display()
