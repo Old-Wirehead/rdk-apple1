@@ -56,7 +56,7 @@ cd dist/retro-dev-kit-apple1-2.0-linux && ./run.sh
 - **7 langues** : français, anglais, allemand, russe, espagnol, italien, portugais, comme la v1.0. Choix dans ⚙ Préférences → Interface → Langue ou sur le premier écran de l'assistant (défaut : langue du système). Toute l'interface suit : partie commune, boutons et fenêtres de l'Apple 1, messages ; les textes repris de la v1.0 gardent ses traductions.
 - **Zoom « ⛶ Ajuster »** des moniteurs : l'image remplit le panneau, proportions gardées (corrigé en 0.1.8).
 - **📸 État** : Enregistrer l'état… / Charger un état… (fichiers `.a1state` de la v1.0, dans `États/` de la bibliothèque).
-- 0.1.8 : la barre d'icônes passe en icônes seules quand elle ne tient pas dans la fenêtre ; si cela ne suffit pas, elle passe sur une deuxième ligne, puis dans un menu « » » (révision `69a22df`). Les boutons propres à la GEN2 (50 Hz, accolades, écran P-LAB) sont à la fin de la liste.
+- 0.1.8 : la barre d'icônes passe en icônes seules quand elle ne tient pas dans la fenêtre ; si cela ne suffit pas, elle passe sur une deuxième ligne, puis dans un menu « » » (révision `69a22df`). Les boutons propres à une carte sont à la fin de la liste : P-LAB (NMI, CodeTank), puis GEN2 (50 Hz, accolades), puis « Écran P-LAB » quand les deux sont branchées.
 
 ## Repris de la v1.0 en plus
 

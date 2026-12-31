@@ -2608,16 +2608,6 @@ impl Machine for MachineApple1 {
         v.push(bouton(BOUTON_SAUVER, "💾", tr("Sauver"), tr("Sauver une ou plusieurs plages de la mémoire : .woz (dump du Woz Monitor), cassette .wav / .aiff, .bin, .prg, Intel .hex ou .dump."), self.fenetres.sauver.ouvert));
         v.push(bouton(BOUTON_GEN2, "🌈", "GEN2", tr("Carte couleur GEN2 d'Uncle Bernie : LORES, HIRES, TEXTE et MIXED (commutateurs $C250-$C257), RAM $0000-$BFFF ; son image va au moniteur couleur."), o.gen2));
         v.push(bouton(BOUTON_PLAB, "🎮", "P-LAB", tr("Carte graphique P-LAB : TMS9918A en $CC00-$CC01 (Graphics I et II, Multicolor, Text, sprites) ; son image va au moniteur couleur."), o.plab));
-        if o.plab {
-            v.push(bouton(
-                BOUTON_PLAB_NMI,
-                "⚡",
-                "NMI",
-                tr("P-LAB : cavalier NMI (interruption du VDP à chaque image)."),
-                o.plab_nmi,
-            ));
-            v.push(bouton(BOUTON_CODETANK, "💾", tr("CodeTank"), tr("P-LAB : EEPROM CodeTank en $4000-$7FFF, lue dans le dossier P-LAB de la bibliothèque (votre image .bin ou .rom, 16 Ko au plus) ; second clic : la retirer."), self.m.board.config.codetank.is_some()));
-        }
         v.push(bouton(BOUTON_ECRAN_VINTAGE, "📺", tr("Vintage"), tr("Écran vintage : imitation d'un moniteur à tube des années 1970 : lignes de balayage, rémanence, halo, tube bombé."), o.ecran.actif));
         v.push(bouton(
             BOUTON_REGLAGES_ECRAN,
@@ -2631,8 +2621,19 @@ impl Machine for MachineApple1 {
         v.push(bouton(BOUTON_REGLAGES_PROGRAMME, "⚙", tr("Réglages"), tr("Réglages par programme (v1.0) : plages, adresses, commande de lancement et BASIC du dernier programme de la bibliothèque, ou d'un autre ; rangés dans programs.json."), self.fenetres.reglages.ouvert));
         v.push(bouton(BOUTON_GITHUB, "🐙", "GitHub", tr("Projets GitHub : téléchargés dans le dossier GitHub de la bibliothèque, mis à jour, et « ▶ Tester le dernier build »."), self.fenetres.github.ouvert));
         v.push(bouton(BOUTON_EXEMPLES, "📥", tr("Exemples"), tr("Copie les exemples du kit (BASIC, assembleur, GEN2, P-LAB, art ASCII, cassette) dans votre bibliothèque, sans rien remplacer."), false));
-        // boutons propres à la GEN2 à la fin : la brancher ou la débrancher ne
-        // déplace pas les autres (interface commune #115)
+        // boutons propres à une carte (P-LAB, puis GEN2) à la fin : la brancher
+        // ou la débrancher ne déplace pas les boutons communs (interface
+        // commune #115)
+        if o.plab {
+            v.push(bouton(
+                BOUTON_PLAB_NMI,
+                "⚡",
+                "NMI",
+                tr("P-LAB : cavalier NMI (interruption du VDP à chaque image)."),
+                o.plab_nmi,
+            ));
+            v.push(bouton(BOUTON_CODETANK, "💾", tr("CodeTank"), tr("P-LAB : EEPROM CodeTank en $4000-$7FFF, lue dans le dossier P-LAB de la bibliothèque (votre image .bin ou .rom, 16 Ko au plus) ; second clic : la retirer."), self.m.board.config.codetank.is_some()));
+        }
         if o.gen2 {
             v.push(bouton(
                 BOUTON_GEN2_50HZ,
