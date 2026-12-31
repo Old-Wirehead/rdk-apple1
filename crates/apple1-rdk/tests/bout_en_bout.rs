@@ -211,6 +211,7 @@ fn basic_g2_integre_tape_le_listing() {
         "{:?}",
         m.debogueur_variables()
     );
+    ligne_en_cours(&mut machine());
     // ⬇ RAM : tapé sans RUN
     let mut m = machine();
     assert!(m.injection_possible(&Langage::Basic));
@@ -226,6 +227,62 @@ fn basic_g2_integre_tape_le_listing() {
         "{}",
         m.texte_ecran()
     );
+}
+
+/// rdk-apple1#17 : ligne BASIC en cours dans le débogueur et octets libres
+/// dans le message de ▶ Lancer, comme la v1.0.
+fn ligne_en_cours(m: &mut MachineApple1) {
+    let ligne = |m: &MachineApple1| {
+        m.debogueur_variables()
+            .into_iter()
+            .find(|v| v.nom == "Ligne en cours")
+            .map(|v| v.valeur)
+    };
+    let source = "10 X = 1\n20 GOTO 20\n";
+    let r = m
+        .editeur_lancer(&doc(Langage::Basic, source))
+        .expect("lancer");
+    let l = apple1_core::intbasic::tokenize(source);
+    let (lomem, himem) = apple1_core::intbasic::layout(l.size(), None);
+    let libres = himem as usize - lomem as usize - l.size();
+    assert!(
+        r.contains(&format!("{libres} octets libres pour les variables")),
+        "{r}"
+    );
+    m.jusqua_attente(10_000_000);
+    assert_eq!(ligne(m).as_deref(), Some("20"));
+    // la ligne vient en tête, les variables suivent
+    let v = m.debogueur_variables();
+    assert_eq!(v[0].nom, "Ligne en cours");
+    assert!(v.iter().any(|v| v.nom == "X" && v.valeur == "1"), "{v:?}");
+    // le programme suivant ne garde pas la ligne du précédent
+    m.editeur_lancer(&doc(Langage::Basic, "100 GOTO 100\n"))
+        .expect("lancer");
+    m.jusqua_attente(10_000_000);
+    assert_eq!(ligne(m).as_deref(), Some("100"));
+}
+
+/// Une copie du BASIC sous un autre nom : on dit comment la renommer, sans
+/// demander de redémarrer ; renommée, elle est reconnue.
+#[test]
+fn rom_sous_un_autre_nom() {
+    use pilotes::rom_machine::RomMachine;
+    let mut m = machine();
+    let rom = m.bibliotheque().join("ROM");
+    std::fs::create_dir_all(&rom).unwrap();
+    std::fs::write(rom.join("apple1basic.bin"), faux_basic()).unwrap();
+    let (jeu, absente) = roms(&mut m, None);
+    let v = m.rom_identifier(&jeu, &absente);
+    assert!(
+        !v.reconnues
+            && v.message.contains("apple1basic.bin")
+            && v.message.contains("« Rechercher les ROM » dans ⚙ Préférences → ROM")
+            && !v.message.contains("redémarr"),
+        "{}",
+        v.message
+    );
+    let (jeu, trouvee) = roms(&mut m, Some(faux_basic()));
+    assert!(m.rom_identifier(&jeu, &trouvee).reconnues);
 }
 
 /// ROM trouvées comme la partie commune les transmet (0.1.5).
@@ -556,6 +613,7 @@ fn basic_lancer_avec_la_copie_de_l_utilisateur() {
         "{:?}",
         m.debogueur_variables()
     );
+    ligne_en_cours(&mut m);
 }
 
 #[test]
