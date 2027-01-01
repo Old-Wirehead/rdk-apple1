@@ -74,7 +74,7 @@ Désassemblage : départ `$FF00`, puis l'adresse du dernier programme assemblé 
 | Identifiant | Icône | Libellé | Effet |
 |---|---|---|---|
 | `chargement-cassette` | 📼 | Chargement cassette | allumé : Charger et ▶ passent par l'ACI en temps réel (RESET, `C100R`, lecture) ; éteint : ⚡ rapide |
-| `sauver` | 💾 | Sauver | fenêtre : plages → `.woz`, `.wav`, `.aiff`, Intel `.hex`, `.dump`, `.bin`, `.prg` |
+| `sauver` | 💾 | Sauver | fenêtre : plages → `.woz`, `.wav`, `.aiff`, Intel `.hex`, `.dump`, `.bin`, `.prg` ; commande de cassette du vrai Apple-1 |
 | `gen2` (+ `gen2-50hz`, `accolades`) | 🌈 | GEN2 | carte couleur d'Uncle Bernie ; suit la configuration |
 | `plab` (+ `plab-nmi`, `codetank`, `source-couleur`) | 🎮 | P-LAB | TMS9918A, NMI, CodeTank (`P-LAB/` de la bibliothèque) ; suit la configuration |
 | `ecran-vintage` | 📺 | Écran vintage | effets CRT |

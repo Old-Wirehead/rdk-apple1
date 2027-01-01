@@ -27,7 +27,7 @@ La 2.0 reconstruit le kit Apple 1 sur **RDK-Interface-Commune 0.1.9**, comme le 
 - **Programmateur d'EPROM** (bouton PROM) : minipro (XGecu TL866II+, T48, T56), lire, écrire, vérifier, puce, plage de mémoire ou fichier ; fichiers en **Intel HEX** dans `PROM/`.
 - **🎨 Photo → ASCII** : photo ou dessin `.txt` → art de 40 × 24 caractères → programme BASIC ou 6502 lancé, enregistré, mis en cassette ou copié ; dossier `Art ASCII` et ses exemples.
 - **Programmes reconnus** (empreinte SHA-256 des cassettes de la v1.0) : adresse de lancement et notes.
-- **💾 Sauver** des plages de la mémoire (`.woz`, `.wav`, `.aiff`, Intel `.hex`, `.dump`, `.bin`, `.prg`), **📼 chargement par la cassette en temps réel** (bouton Temps réel), coller (Ctrl+V) dans l'Apple 1, RAM étendue automatiquement pour un programme haut.
+- **💾 Sauver** des plages de la mémoire (`.woz`, `.wav`, `.aiff`, Intel `.hex`, `.dump`, `.bin`, `.prg`), avec les plages du **dernier programme** et la commande à taper sur le vrai Apple-1 pour lire la cassette (`C100R`, `004A.00FFR 0C44.0FFFR`, bouton Copier), **📼 chargement par la cassette en temps réel** (bouton Temps réel), coller (Ctrl+V) dans l'Apple 1, RAM étendue automatiquement pour un programme haut.
 - Clavier dessiné **QWERTY générique sans pavé numérique**, ouvert au démarrage ; moniteur monochrome (vert) par défaut.
 
 ![Carte GEN2 : barres LORES sur le moniteur couleur](captures/rdk-apple1-2.0-gen2-couleur.png)

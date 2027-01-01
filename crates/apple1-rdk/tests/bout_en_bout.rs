@@ -808,6 +808,79 @@ fn sauver_refuse_une_plage_ambigue_pour_l_aci() {
     assert!(std::fs::read_to_string(&f).unwrap().starts_with("004A:"));
 }
 
+/// rdk-apple1#59 : la commande à taper sur le vrai Apple-1, comme la v1.0.
+#[test]
+fn commande_de_cassette() {
+    use apple1_rdk::fenetres::commande_cassette;
+    assert_eq!(commande_cassette("0300.03FF").unwrap(), "0300.03FFR");
+    assert_eq!(
+        commande_cassette("4a.00ff, C44.0FFF").unwrap(),
+        "004A.00FFR 0C44.0FFFR"
+    );
+    assert_eq!(commande_cassette("  ").unwrap(), "");
+    assert!(commande_cassette("4A.FF").unwrap_err().contains("004A.00FF"));
+    assert!(commande_cassette("C44.FFF").is_err());
+    assert!(commande_cassette("n'importe quoi").is_err());
+}
+
+/// rdk-apple1#59 : « Dernier programme » donne les plages du programme de
+/// l'éditeur ou de la bibliothèque, pas celles du BASIC posé en `$E000` ; la
+/// cassette sauvée avec elles se relit avec la commande affichée.
+#[test]
+fn plages_du_dernier_programme() {
+    use apple1_rdk::fenetres::commande_cassette;
+    let dossier = dossier_neuf();
+    let mut m = machine_dans(dossier.clone());
+    assert_eq!(m.plages_du_dernier_programme(), None);
+    // assembleur
+    m.editeur_lancer(&doc(Langage::Assembleur, " .org $0300\n LDA #$C1\n RTS\n"))
+        .expect("lancer");
+    assert_eq!(
+        m.plages_du_dernier_programme().as_deref(),
+        Some("0300.0302")
+    );
+    // bibliothèque
+    m.charger(&programme_octets("a.woz", b"0400: 01 02 03 04\n".to_vec()))
+        .unwrap();
+    assert_eq!(
+        m.plages_du_dernier_programme().as_deref(),
+        Some("0400.0403")
+    );
+    // BASIC : mêmes plages que la v1.0, après l'exécution
+    let source = "10 PRINT \"CASSETTE\"\n20 END\n";
+    m.editeur_lancer(&doc(Langage::Basic, source))
+        .expect("lancer");
+    assert!(m.jusqua_attente(80_000_000));
+    let l = apple1_core::intbasic::tokenize(source);
+    let (lomem, himem) = apple1_core::intbasic::layout(l.size(), None);
+    let image = apple1_core::intbasic::Image::build(&l.lines, lomem, himem).unwrap();
+    let plages = m.plages_du_dernier_programme().expect("plages");
+    let commande = commande_cassette(&plages).unwrap();
+    assert_eq!(commande, image.aci_command());
+    // la cassette, relue par la ROM de l'ACI avec cette commande
+    let f = dossier.join("basic.wav");
+    m.sauver(&f, &plages).unwrap();
+    let mut b = machine();
+    b.options_mut().cassette = true;
+    b.jouer(&Programme {
+        nom: "basic.wav".into(),
+        chemin: Some(f.clone()),
+        octets: std::fs::read(&f).unwrap(),
+    })
+    .unwrap();
+    assert_eq!(b.plages_du_dernier_programme(), Some(plages));
+    for _ in 0..2_000 {
+        if !b.chargement_en_cours() {
+            break;
+        }
+        b.machine_avancer(Duration::from_millis(50));
+    }
+    assert!(!b.chargement_en_cours(), "{}", b.texte_ecran());
+    assert!(b.jusqua_attente(80_000_000));
+    let t = b.texte_ecran();
+    assert!(t.contains(&commande) && t.contains("\nCASSETTE"), "{t}");
+}
+
 #[test]
 fn chargement_par_cassette_en_temps_reel() {
     let mut m = machine();

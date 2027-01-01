@@ -261,6 +261,9 @@ pub struct MachineApple1 {
     erreurs: Vec<String>,
     /// Dernier programme chargé par la bibliothèque (pour Play).
     dernier: Option<Program>,
+    /// Plages du dernier programme lancé ou chargé, de l'éditeur ou de la
+    /// bibliothèque (💾 Sauver, « Dernier programme » ; rdk-apple1#59).
+    dernieres_plages: Vec<(u16, u16)>,
     /// Réglages des cartes et du BASIC (v1.0 : Préférences).
     opts: Options,
     /// Moniteur branché (Préférences de l'interface commune).
@@ -334,6 +337,7 @@ impl MachineApple1 {
             message: None,
             erreurs: Vec::new(),
             dernier: None,
+            dernieres_plages: Vec::new(),
             opts,
             moniteur: Moniteur::Monochrome,
             bibliotheque: Box::new(PathBuf::new),
@@ -741,7 +745,7 @@ impl MachineApple1 {
                 return Ok(());
             }
             let p = g2basic::program();
-            return self.ranger(&p.blocks).map(|_| ());
+            return self.poser(&p.blocks).map(|_| ());
         }
         if self.basic_present() && !self.g2_present() {
             return Ok(());
@@ -790,7 +794,36 @@ impl MachineApple1 {
         Some(ko)
     }
 
+    /// Range un programme en mémoire et retient ses plages.
     fn ranger(&mut self, blocs: &[(u16, Vec<u8>)]) -> Resultat<usize> {
+        let n = self.poser(blocs)?;
+        self.retenir_plages(blocs);
+        Ok(n)
+    }
+
+    fn retenir_plages(&mut self, blocs: &[(u16, Vec<u8>)]) {
+        self.dernieres_plages = blocs
+            .iter()
+            .filter(|(_, o)| !o.is_empty())
+            .map(|(a, o)| (*a, (*a as usize + o.len() - 1) as u16))
+            .collect();
+    }
+
+    /// Plages du dernier programme lancé ou chargé, écrites comme pour
+    /// l'ACI (`004A.00FF 0C44.0FFF`) ; `None` s'il n'y en a pas.
+    pub fn plages_du_dernier_programme(&self) -> Option<String> {
+        (!self.dernieres_plages.is_empty()).then(|| {
+            self.dernieres_plages
+                .iter()
+                .map(|(a, b)| apple1_core::tape::aci_range_text(*a, *b))
+                .collect::<Vec<_>>()
+                .join(" ")
+        })
+    }
+
+    /// Pose des octets en mémoire, sans en faire le dernier programme (le
+    /// BASIC en `$E000`).
+    fn poser(&mut self, blocs: &[(u16, Vec<u8>)]) -> Resultat<usize> {
         if let Some(ko) = self.assurer_ram(blocs) {
             self.noter(trf!("RAM portée à {0} Ko pour ce programme", ko));
         }
@@ -921,6 +954,7 @@ impl MachineApple1 {
     ) -> Resultat<()> {
         let bande = self.bande_de(programme, &p)?;
         self.assurer_ram(&p.blocks);
+        self.retenir_plages(&p.blocks);
         self.m.board.player = Some(bande);
         self.pause_bande = None;
         let cmd = p.aci_read_command();
@@ -1674,7 +1708,7 @@ impl MachineApple1 {
                 return Ok(());
             }
             let p = g2basic::program();
-            return self.ranger(&p.blocks).map(|_| ());
+            return self.poser(&p.blocks).map(|_| ());
         }
         match self.basic_reel.clone() {
             Some(o) => self.ranger_basic(&o).map_err(|e| self.erreur(e)),
@@ -2884,6 +2918,7 @@ impl Machine for MachineApple1 {
         self.chargement = None;
         self.plan = None;
         self.dernier = None;
+        self.dernieres_plages.clear();
         self.marche = Marche::Marche;
         // les cartes et la RAM viennent de l'état : les boutons suivent
         let c = &self.m.board.config;

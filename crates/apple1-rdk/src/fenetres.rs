@@ -8,11 +8,12 @@
 //! - **Écran** : phosphore du moniteur (vert, blanc, ambre) et réglages de
 //!   l'écran vintage (v1.0 : Préférences → Affichage) ;
 //! - **Sauver** : plages de la mémoire vers `.woz`, `.wav`, `.aiff`, `.bin`,
-//!   `.prg`, Intel `.hex` ou `.dump` (v1.0 : bouton 💾 Sauver).
+//!   `.prg`, Intel `.hex` ou `.dump` (v1.0 : bouton 💾 Sauver), et commande
+//!   à taper sur le vrai Apple-1 pour lire la cassette (v1.0 : éditeur).
 
 use crate::ascii_outil::OutilAscii;
 use crate::crt::Phosphore;
-use crate::i18n::tr;
+use crate::i18n::{t, tf, tr};
 use crate::prom::FenetreProm;
 use crate::trf;
 use crate::MachineApple1;
@@ -110,6 +111,20 @@ pub fn dossier_format(biblio: &Path, ext: &str) -> PathBuf {
     }
 }
 
+/// Plages à taper après `C100R` sur le vrai Apple-1 pour lire la cassette
+/// (`004A.00FFR 0C44.0FFFR`), 4 chiffres de chaque côté comme la v1.0.
+/// Vide sans plage ; erreur pour une plage que l'ACI lirait autrement.
+pub fn commande_cassette(plages: &str) -> Result<String, String> {
+    if plages.trim().is_empty() {
+        return Ok(String::new());
+    }
+    Ok(crate::v1::params::parse_aci_ranges(plages)?
+        .into_iter()
+        .map(|(a, b)| format!("{}R", apple1_core::tape::aci_range_text(a, b)))
+        .collect::<Vec<_>>()
+        .join(" "))
+}
+
 pub struct FenetreSauver {
     pub ouvert: bool,
     plages: String,
@@ -144,7 +159,32 @@ impl FenetreSauver {
         egui::Window::new("💾 Sauver la mémoire").id(egui::Id::new("apple1-fenetre-sauver")).open(&mut ouvert).collapsible(false).resizable(true).default_width(560.0).show(ctx, |ui| {
             egui::Grid::new("apple1-sauver").num_columns(2).spacing([10.0, 8.0]).show(ui, |ui| {
                 ui.label(tr("Plages :"));
-                ui.add(egui::TextEdit::singleline(&mut self.plages).desired_width(320.0).font(egui::TextStyle::Monospace)).on_hover_text(tr("Comme pour l'ACI : 0300.03FF, ou 004A.00FF 0800.0FFF pour un programme BASIC (page zéro puis programme)"));
+                ui.horizontal(|ui| {
+                    ui.add(egui::TextEdit::singleline(&mut self.plages).desired_width(320.0).font(egui::TextStyle::Monospace)).on_hover_text(tr("Comme pour l'ACI : 0300.03FF, ou 004A.00FF 0800.0FFF pour un programme BASIC (page zéro puis programme)"));
+                    let dernieres = m.plages_du_dernier_programme();
+                    let b = ui.add_enabled(dernieres.is_some(), egui::Button::new(tr("Dernier programme")));
+                    let b = b.on_hover_text(tr("Met les plages du dernier programme lancé ou chargé")).on_disabled_hover_text(tr("Aucun programme lancé ou chargé depuis le démarrage"));
+                    if b.clicked() {
+                        self.plages = dernieres.unwrap_or_default();
+                    }
+                });
+                ui.end_row();
+                ui.label(t("ed_tape_range"));
+                ui.horizontal(|ui| match commande_cassette(&self.plages) {
+                    Ok(c) if c.is_empty() => {
+                        ui.weak("—");
+                    }
+                    Ok(c) => {
+                        ui.add(egui::Label::new(egui::RichText::new(format!("C100R  {c}")).monospace()).wrap()).on_hover_text(t("ed_tape_tip"));
+                        if ui.button(t("ed_copy")).on_hover_text(t("h_ed_copy")).clicked() {
+                            ui.ctx().copy_text(c.clone());
+                            self.message = Some((tf("ed_copied", &[&c]), false));
+                        }
+                    }
+                    Err(e) => {
+                        ui.colored_label(ui.visuals().warn_fg_color, e);
+                    }
+                });
                 ui.end_row();
                 ui.label(tr("Format :"));
                 let avant = self.format;
