@@ -2,7 +2,7 @@
 //! posés en mémoire, pilote `rom-machine`.
 
 use crate::i18n::tr;
-use crate::{trf, MachineApple1, FICHIER_BASIC, TAILLE_BASIC};
+use crate::{trf, MachineApple1, FICHIER_BASIC, TAILLE_BASIC, VARIABLE_BASIC};
 use apple1_core::{debug, g2basic, intbasic};
 use rdk_pilotes::{
     JeuRom, Machine, ModeRom, Resultat, RomAttendue, RomMachine, RomTrouvee, VerdictRom,
@@ -24,7 +24,7 @@ pub fn touches_basic(listing: &str) -> String {
     k
 }
 
-trait Facultative {
+pub(crate) trait Facultative {
     fn facultative(self) -> Self;
 }
 

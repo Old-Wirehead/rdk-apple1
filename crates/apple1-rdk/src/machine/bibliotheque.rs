@@ -2,7 +2,7 @@
 //! GitHub, pilote `biblio-memoire`.
 
 use crate::i18n::tr;
-use crate::{art, programmes, projets_github, reconnus, trf, v1, MachineApple1};
+use crate::{art, programmes, projets_github, reconnus, trf, v1, MachineApple1, BASIC_CHAUD};
 use apple1_core::program::Program;
 use apple1_core::{asm6502, intbasic, program};
 use rdk_pilotes::pilotes::biblio_memoire::BiblioMemoire;
