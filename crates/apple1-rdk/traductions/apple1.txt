@@ -2739,3 +2739,27 @@ ru {0}: адрес ${1} вне памяти Apple 1 ($0000-$FFFF)
 es {0}: dirección ${1} fuera de la memoria del Apple 1 ($0000-$FFFF)
 it {0}: indirizzo ${1} fuori dalla memoria dell'Apple 1 ($0000-$FFFF)
 pt {0}: endereço ${1} fora da memória do Apple 1 ($0000-$FFFF)
+
+@ Dernier programme
+en Last program
+de Letztes Programm
+ru Последняя программа
+es Último programa
+it Ultimo programma
+pt Último programa
+
+@ Met les plages du dernier programme lancé ou chargé
+en Fills in the ranges of the last program run or loaded
+de Trägt die Bereiche des zuletzt gestarteten oder geladenen Programms ein
+ru Подставляет диапазоны последней запущенной или загруженной программы
+es Pone los rangos del último programa ejecutado o cargado
+it Inserisce gli intervalli dell'ultimo programma avviato o caricato
+pt Põe os intervalos do último programa executado ou carregado
+
+@ Aucun programme lancé ou chargé depuis le démarrage
+en No program run or loaded since startup
+de Seit dem Start wurde kein Programm gestartet oder geladen
+ru С момента запуска программы не запускались и не загружались
+es Ningún programa ejecutado ni cargado desde el arranque
+it Nessun programma avviato o caricato dall'avvio
+pt Nenhum programa executado ou carregado desde o arranque
