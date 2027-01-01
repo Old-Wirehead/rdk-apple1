@@ -347,12 +347,16 @@ fn run() -> eframe::Result {
     app::apply_language(&cfg, &detected);
     // cfg.window is in egui points (system scale x interface zoom): logical size for the builder (#39)
     let size = script.window.or(cfg.window.map(|w| dock::to_logical(w, cfg.icon_size.zoom()))).unwrap_or([1100.0, 760.0]);
+    // Windows (#12): egui-winit sets the inner size again after the maximized window is
+    // created; it shrinks to that size but stays « maximized », and asking again does nothing.
+    // There it opens at its normal size and App maximizes it at its second frame.
+    let maximized = script.window.is_none() && !cfg!(windows);
     let mut vp = egui::ViewportBuilder::default()
         .with_title(WINDOW_TITLE)
         .with_app_id("apple1-emu")
         .with_inner_size(size)
         .with_min_inner_size([480.0, 360.0])
-        .with_maximized(script.window.is_none());
+        .with_maximized(maximized);
     if let Some(i) = icon() {
         vp = vp.with_icon(i);
     }
