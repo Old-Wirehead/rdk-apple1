@@ -115,12 +115,24 @@ mod tests {
         let t = table();
         let mut manquants = Vec::new();
         let d = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
-        for f in std::fs::read_dir(&d)
-            .unwrap()
-            .filter_map(Result::ok)
-            .map(|e| e.path())
-            .filter(|p| p.extension().is_some_and(|e| e == "rs"))
-        {
+        // `src` et ses sous-dossiers (`machine/`, `v1/`)
+        let mut dossiers = vec![d];
+        let mut sources = Vec::new();
+        while let Some(d) = dossiers.pop() {
+            for p in std::fs::read_dir(&d)
+                .unwrap()
+                .filter_map(Result::ok)
+                .map(|e| e.path())
+            {
+                if p.is_dir() {
+                    dossiers.push(p);
+                } else if p.extension().is_some_and(|e| e == "rs") {
+                    sources.push(p);
+                }
+            }
+        }
+        assert!(sources.iter().any(|p| p.ends_with("machine/bande.rs")));
+        for f in sources {
             let source = std::fs::read_to_string(&f).unwrap();
             let source = source.split("#[cfg(test)]").next().unwrap_or_default();
             for (debut, _) in source
