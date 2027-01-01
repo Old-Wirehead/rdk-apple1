@@ -814,11 +814,12 @@ fn commande_de_cassette() {
     use apple1_rdk::fenetres::commande_cassette;
     assert_eq!(commande_cassette("0300.03FF").unwrap(), "0300.03FFR");
     assert_eq!(
-        commande_cassette("004a.00ff C44.FFF").unwrap(),
+        commande_cassette("4a.00ff, C44.0FFF").unwrap(),
         "004A.00FFR 0C44.0FFFR"
     );
     assert_eq!(commande_cassette("  ").unwrap(), "");
     assert!(commande_cassette("4A.FF").unwrap_err().contains("004A.00FF"));
+    assert!(commande_cassette("C44.FFF").is_err());
     assert!(commande_cassette("n'importe quoi").is_err());
 }
 
