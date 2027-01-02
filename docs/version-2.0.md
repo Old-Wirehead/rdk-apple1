@@ -60,6 +60,7 @@ cd dist/retro-dev-kit-apple1-2.0-linux && ./run.sh
 - **📸 État** : Enregistrer l'état… / Charger un état… (fichiers `.a1state` de la v1.0, dans `États/` de la bibliothèque).
 - 0.1.8 : la barre d'icônes passe en icônes seules quand elle ne tient pas dans la fenêtre ; si cela ne suffit pas, elle passe sur une deuxième ligne, puis dans un menu « » » (révision `69a22df`). Les boutons propres à une carte sont à la fin de la liste : P-LAB (NMI, CodeTank), puis GEN2 (50 Hz, accolades), puis « Écran P-LAB » quand les deux sont branchées.
 - Une fenêtre fermée puis rouverte, ou détachée puis ancrée, reprend sa place et sa taille, et les autres aussi (révision `b4b77e0`). Les places sont oubliées quand on quitte le kit ou qu'on choisit une disposition.
+- Le bouton **ROM** grisé (aucune ROM reconnue) répond : clic droit = « Rechercher les ROM », clic gauche = ⚙ Préférences → ROM. Tant qu'un menu est ouvert, aucune touche ne va à l'Apple 1, pas même <kbd>Échap</kbd> (révision `ff48370`).
 
 ## Repris de la v1.0 en plus
 
