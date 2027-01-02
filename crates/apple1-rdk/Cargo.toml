@@ -55,11 +55,13 @@ path = "src/main.rs"
 # Puis RDK-Interface-Commune#125 (ff48370) : le bouton ROM grisé répond aux deux
 # clics (#121), Échap dans un menu ne va plus à la machine (#122), contrat des
 # pilotes 1.10.0 (touches tenues pour les jeux, facultatif : pas pour l'Apple 1).
+# Puis RDK-Interface-Commune#127 (9f5e25e) : étiquettes dans la mémoire
+# surveillée du débogueur ; une étiquette connue passe avant le nombre (#126).
 # Changer de version de l'interface commune = changer ces deux révisions, ensemble.
 [dependencies]
 apple1-core = { path = "../apple1-core" }
-rdk-pilotes = { git = "https://github.com/Old-Wirehead/RDK-Interface-Commune", rev = "ff483709f0a530e5296663a0bcc9d2ec6eca49ee" }
-rdk-interface = { git = "https://github.com/Old-Wirehead/RDK-Interface-Commune", rev = "ff483709f0a530e5296663a0bcc9d2ec6eca49ee" }
+rdk-pilotes = { git = "https://github.com/Old-Wirehead/RDK-Interface-Commune", rev = "9f5e25e729a69ed2600246c68b6332782c8df027" }
+rdk-interface = { git = "https://github.com/Old-Wirehead/RDK-Interface-Commune", rev = "9f5e25e729a69ed2600246c68b6332782c8df027" }
 # Même version que celle utilisée par rdk-interface (type de retour de `main`).
 eframe = { version = "0.36", default-features = false, features = ["glow", "x11", "wayland", "default_fonts"] }
 # Comme la v1.0 (apple1-gui) : cassettes reconnues (SHA-256), photos → art ASCII.
